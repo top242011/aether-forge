@@ -123,6 +123,16 @@ test('hands are read only while an arm is up', () => {
   for (const person of [DRAW, BEAM, mirror(BEAM), BARRIER]) expect(handsNeeded(frame(person, 0).pose)).toBe(true);
 });
 
+test('one reading of a hand never casts, however often it is repeated', () => {
+  const casts = (everyNth: number) => {
+    const step = createGestures();
+    return Array.from({ length: 40 }, (_, i) => step({ ...frame(BEAM, i * 33), repeated: i % everyNth !== 0 }))
+      .filter((m) => m.cast_trigger).length;
+  };
+  expect(casts(40)).toBe(0);
+  expect(casts(3)).toBe(1);
+});
+
 test('losing the player ends the pose only after the grace frames', () => {
   const r = run().hold(BARRIER).empty(LOSS_MS / 33 - 1);
   expect(r.last()).toMatchObject({ tracking: true, spell_pose: 'BARRIER_SHIELD' });

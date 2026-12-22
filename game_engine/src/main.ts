@@ -106,7 +106,8 @@ const pose = createPoseBridge({
   },
   // The vision server only accepts the game when it runs on the same computer.
 }, { server: ['localhost', '127.0.0.1'].includes(location.hostname) });
-const webcam = createCamera(pose.feed);
+// ?body=gpu runs the body model on the GPU instead, to compare the two on a real computer.
+const webcam = createCamera(pose.feed, query.get('body') === 'gpu' ? 'GPU' : 'CPU');
 events.addEventListener('player:died', () => player.moveTo(home.x, home.z));
 
 const crosshair = document.createElement('div');

@@ -1,55 +1,69 @@
 import { HandLandmarker, PoseLandmarker } from '@mediapipe/tasks-vision';
-import { createGestures, handsNeeded, type Frame } from './gestures';
+import type { Body, Hands } from './gestures';
 
 const MODELS = 'https://storage.googleapis.com/mediapipe-models/';
 
+/** Each worker runs one of the two models, so that they work side by side instead of in turn. */
+export type Task = 'body' | 'hands';
+export type Delegate = 'GPU' | 'CPU';
+interface Files { wasmLoaderPath: string; wasmBinaryPath: string }
+export type Request = { task: Task; files: Files; delegate: Delegate } | { image: ImageBitmap; t: number };
+
 // MediaPipe loads its Wasm module through this hook, and clears ModuleFactory after each use. A module only runs once,
-// so the second landmarker needs it set again.
+// so a second attempt needs it set again.
 Object.assign(self, {
   import: async (url: string) => Object.assign(self, { ModuleFactory: (await import(/* @vite-ignore */ url)).default }),
 });
 
-const post = (message: unknown) => postMessage(message);
-let detect: ((image: ImageBitmap, t: number) => Frame) | undefined;
-const gestures = createGestures();
+let detect: ((image: ImageBitmap, t: number) => Body | Hands) | undefined;
 
-type Delegate = 'GPU' | 'CPU';
+const options = (model: string, delegate: Delegate) => ({
+  baseOptions: { modelAssetPath: MODELS + model, delegate }, runningMode: 'VIDEO' as const,
+});
 
-async function load(files: { wasmLoaderPath: string; wasmBinaryPath: string }, bodyOn: Delegate) {
-  const options = (model: string, delegate: Delegate) => ({
-    baseOptions: { modelAssetPath: MODELS + model, delegate }, runningMode: 'VIDEO' as const,
-  });
-  const body = await PoseLandmarker.createFromOptions(files, options('pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', bodyOn));
-  // On the GPU, two visible hands take several times longer: each step waits for the game's own drawing.
-  const hand = await HandLandmarker.createFromOptions(files, { ...options('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', 'CPU'), numHands: 2 });
-  return (image: ImageBitmap, t: number): Frame => {
+async function loadBody(files: Files, delegate: Delegate) {
+  const body = await PoseLandmarker.createFromOptions(files, options('pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task', delegate));
+  return (image: ImageBitmap, t: number): Body => {
     const aspect = image.width / image.height;
     const found = body.detectForVideo(image, t);
-    const pose = found.worldLandmarks[0]?.map((p) => [p.x, p.y, p.z, p.visibility] as const) ?? null;
-    const hands = handsNeeded(pose) ? hand.detectForVideo(image, t) : null;
     return {
-      t,
-      pose,
+      pose: found.worldLandmarks[0]?.map((p) => [p.x, p.y, p.z, p.visibility] as const) ?? null,
       image: found.landmarks[0]?.map((p) => [p.x * aspect, p.y] as const) ?? null,
-      hands: hands?.landmarks.map((points, i) => ({
-        at: [points[0].x * aspect, points[0].y] as const,
-        points: hands.worldLandmarks[i].map((p) => [p.x, p.y, p.z] as const),
-      })) ?? [],
     };
   };
 }
 
-onmessage = async ({ data }: MessageEvent) => {
+async function loadHands(files: Files) {
+  // On the GPU, two visible hands take several times longer: each step waits for the game's own drawing.
+  const hand = await HandLandmarker.createFromOptions(files, { ...options('hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', 'CPU'), numHands: 2 });
+  return (image: ImageBitmap, t: number): Hands => {
+    const aspect = image.width / image.height;
+    const found = hand.detectForVideo(image, t);
+    return found.landmarks.map((points, i) => ({
+      at: [points[0].x * aspect, points[0].y] as const,
+      points: found.worldLandmarks[i].map((p) => [p.x, p.y, p.z] as const),
+    }));
+  };
+}
+
+// Exactly one reply per request.
+onmessage = async ({ data }: MessageEvent<Request>) => {
   try {
-    if (data.files) {
-      detect = await load(data.files, 'GPU').catch(() => load(data.files, 'CPU'));
-      post({ ready: true });
-    } else if (detect) {
-      const frame = detect(data.image, data.t);
+    if ('task' in data) {
+      const { task, files, delegate } = data;
+      detect = task === 'hands' ? await loadHands(files)
+        : await loadBody(files, delegate).catch((error) => {
+          if (delegate === 'CPU') throw error;
+          return loadBody(files, 'CPU');
+        });
+      postMessage({ result: null });
+    } else {
+      if (!detect) throw new Error('The model is not loaded');
+      const result = detect(data.image, data.t);
       data.image.close();
-      post({ image: frame.image, hands: frame.hands.map((h) => h.at), message: gestures(frame) });
+      postMessage({ result });
     }
   } catch (error) {
-    post({ error: String(error) });
+    postMessage({ error: String(error) });
   }
 };

@@ -7,14 +7,21 @@ export type Point = readonly [number, number, number];
 type Flat = readonly [number, number];
 export type Side = 'left' | 'right';
 
-/** One camera frame of MediaPipe landmarks. Image points are in units of image height, not mirrored. */
-export interface Frame {
-  t: number;
+/** What the body model found. Image points are in units of image height, not mirrored. */
+export interface Body {
   /** 33 world landmarks and their visibility. */
   pose: readonly (readonly [number, number, number, number])[] | null;
   image: readonly Flat[] | null;
-  /** The wrist in the image and 21 world landmarks. */
-  hands: readonly { at: Flat; points: readonly Point[] }[];
+}
+/** What the hand model found: the wrist in the image and 21 world landmarks. */
+export type Hands = readonly { at: Flat; points: readonly Point[] }[];
+
+/** One camera frame of MediaPipe landmarks. */
+export interface Frame extends Body {
+  t: number;
+  hands: Hands;
+  /** The hands are those of the frame before, because the hand model has not finished a newer one. */
+  repeated?: boolean;
 }
 
 const HOLD_MS = 99; // a pose must match this long to start, in at least two frames
@@ -121,7 +128,9 @@ function matchHands({ hands, image }: Frame): Sided<HandShape> {
 
 const GESTURES = ['BOW_DRAWING', 'BOW_RELEASE', 'ZOLTRAAK_BEAM', 'BARRIER_SHIELD', 'EARTH_SHATTER'] as const;
 type Gesture = (typeof GESTURES)[number];
-type Body = Partial<Record<number, Point>>;
+/** These depend on the shape of a hand, so a repeated reading is no further evidence for them. */
+const BY_HAND: readonly Gesture[] = ['BOW_RELEASE', 'ZOLTRAAK_BEAM', 'BARRIER_SHIELD'];
+type Joints = Partial<Record<number, Point>>;
 
 /** Whether a wrist is high enough for a gesture that needs the hand's shape. Hanging arms save that work. */
 export function handsNeeded(pose: Frame['pose']): boolean {
@@ -158,7 +167,7 @@ export function createGestures() {
   let s = reset();
 
   /** Filtered points, or null if the shoulders are unusable. */
-  function readBody({ pose, t }: Frame): Body | null {
+  function readBody({ pose, t }: Frame): Joints | null {
     if (!pose || pose.length < 33) return null;
     const at = (i: number): Point => [pose[i][0], pose[i][1], pose[i][2]];
     const visible = (i: number) => pose[i][3] >= MIN_VISIBILITY && sane(at(i));
@@ -166,7 +175,7 @@ export function createGestures() {
     const [left, right] = [at(11), at(12)];
     const width = dist(left, right);
     if (width < MIN_SHOULDER_M) return null;
-    const body: Body = {};
+    const body: Joints = {};
     for (const i of BODY) {
       if (!visible(i)) {
         s.filters.set(i, oneEuro());
@@ -252,7 +261,7 @@ export function createGestures() {
     return Math.max(...heights) < SHATTER_LOW && (slamming || t - s.raisedAt <= SHATTER_WINDOW_MS);
   }
 
-  function match(t: number, body: Body, hands: Sided<HandShape>): Record<Gesture, boolean> {
+  function match(t: number, body: Joints, hands: Sided<HandShape>): Record<Gesture, boolean> {
     const arms: Sided<Arm> = {};
     const extended: Sided<boolean> = {};
     const open: Sided<boolean> = {};
@@ -279,10 +288,10 @@ export function createGestures() {
   }
 
   /** The state machine. Returns true on the one frame where a cast starts. */
-  function advance(t: number, matched: Record<Gesture, boolean>): boolean {
+  function advance(t: number, matched: Record<Gesture, boolean>, repeated: boolean): boolean {
     for (const g of GESTURES) {
       if (!matched[g]) s.counts[g] = 0;
-      else if (s.counts[g]++ === 0) s.since[g] = t;
+      else if (!(repeated && BY_HAND.includes(g)) && s.counts[g]++ === 0) s.since[g] = t;
     }
     if (s.pose !== 'IDLE') {
       // A release is a moment, not something to hold: it just times out.
@@ -338,7 +347,7 @@ export function createGestures() {
     }
     if (s.tracking) {
       // A short dropout keeps the current pose and matches nothing.
-      cast = advance(frame.t, match(frame.t, body ?? {}, body ? matchHands(frame) : {}));
+      cast = advance(frame.t, match(frame.t, body ?? {}, body ? matchHands(frame) : {}), frame.repeated ?? false);
     }
     body ??= {};
     return {
