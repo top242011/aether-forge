@@ -2,6 +2,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { GameContext, GameEvents } from './config/contracts';
 import { createInput } from './input/input';
+import { createDevVfx } from './spells/devVfx';
+import { createSpells } from './spells/spells';
 import './style.css';
 import { createWorldSystem } from './world';
 import { DestructionDeltaStore, type DeltaStorage } from './world/delta';
@@ -51,13 +53,7 @@ const spawn = { x: number('x', home.x), z: number('z', home.z) };
 
 const events = new EventDispatcher<GameEvents>();
 const input = createInput(canvas, {
-  cast(charge) {
-    const position = player.aim();
-    if (!position) return;
-    events.dispatchEvent({
-      type: 'terrain:impact', position, radius: 3 + 2 * charge, depth: 1.4 + 1.4 * charge, element: input.state.element,
-    });
-  },
+  cast: (charge) => void spells.cast(charge),
 }, number('yaw', 0), number('pitch', 0.22));
 
 const ctx: GameContext = {
@@ -77,6 +73,8 @@ const ctx: GameContext = {
 const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
+const vfx = createDevVfx(scene, events); // stand-in until ctx.vfx exists
+const spells = createSpells(ctx, vfx, { charge: input.charge, dummies: query.get('dummies') === '1' });
 
 const crosshair = document.createElement('div');
 crosshair.id = 'crosshair';
@@ -90,6 +88,7 @@ renderer.setAnimationLoop((now: number) => {
   accumulator += dt;
   for (let i = 0; i < MAX_STEPS && accumulator >= STEP; i++) {
     player.step(STEP);
+    spells.update(STEP);
     physics.step();
     world.debris.step(STEP);
     accumulator -= STEP;
@@ -99,9 +98,11 @@ renderer.setAnimationLoop((now: number) => {
   player.render(world.alpha, dt);
   world.focus.copy(player.view);
   Object.assign(ctx.player.position, { x: player.view.x, y: player.view.y, z: player.view.z });
+  spells.render(world.alpha);
+  vfx.update(dt);
   world.update(dt);
   renderer.render(scene, camera);
 });
 
 // Read by the headless capture and verification script in development only.
-if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input } });
+if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, spells } });
