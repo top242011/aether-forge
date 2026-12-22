@@ -182,6 +182,21 @@ describe('combat target', () => {
     expect(bird.rig.mesh.position.y).toBeLessThan(0.05);
   });
 
+  test('a legless body sags, and a monster inside a prop can walk out', () => {
+    const { ctx, system } = setup();
+    const m = system.spawner.add('horned_beast', 0, -10, 1, 5);
+    m.still = true;
+    for (const id of ['leg_f_L', 'leg_f_R']) m.applyHit(hit({ partId: id, amount: 40 }));
+    run(m, 2);
+    expect(m.rig.mesh.position.y).toBeLessThan(-0.15);
+
+    ctx.physics.createCollider(RAPIER.ColliderDesc.cuboid(2, 3, 2).setTranslation(20, 3, -10));
+    ctx.physics.step();
+    const stuck = system.spawner.add('crystal_wolf', 20, -10, 1, 5);
+    stuck.pull({ x: 30, y: 0, z: -10 }, 5, 1);
+    expect(stuck.x).toBeCloseTo(25);
+  });
+
   test('dies once, drops loot and leaves the target set', () => {
     const { ctx, log, system } = setup();
     const m = system.spawner.add('antlered_guardian', 0, -10, 1, 5);
@@ -428,5 +443,9 @@ describe('spawner', () => {
     expect(system.spawner.monsters).toHaveLength(1);
     expect(system.spawner.monsters[0].state).toBe('PATROL');
     expect(ctx.boss?.name).toBe('Frost Drake');
+    system.spawner.monsters[0].applyHit(hit({ amount: 1e6 }));
+    for (let i = 0; i < 90; i++) system.update(1 / 60);
+    expect(system.spawner.monsters).toHaveLength(0);
+    expect(ctx.boss).toBeNull();
   });
 });

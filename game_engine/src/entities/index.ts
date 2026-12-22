@@ -20,7 +20,8 @@ export function createEntities(ctx: GameContext, search = typeof location === 'u
     debris: new PartDebris(ctx.scene, ctx.physics, ctx.world),
     loot: new Loot(ctx),
   };
-  const spawner = new Spawner(env);
+  const spawner = new Spawner(env, Math.floor(Math.random() * 1e9));
+  const away = { x: 0, y: 0, z: 0 };
   const query = new URLSearchParams(search);
   let time = 0;
 
@@ -65,6 +66,11 @@ export function createEntities(ctx: GameContext, search = typeof location === 'u
     }, { signal: abort.signal });
   }
 
+  const nudge = (m: Monster, from: Monster, gap: number, dt: number) => {
+    away.x = m.x * 2 - from.x;
+    away.z = m.z * 2 - from.z;
+    m.pull(away, gap * 4, dt);
+  };
   /** Keeps bodies from standing in one another. */
   const separate = (dt: number) => {
     const list = spawner.monsters;
@@ -74,8 +80,8 @@ export function createEntities(ctx: GameContext, search = typeof location === 'u
         const b = list[j];
         const gap = (a.radius + b.radius) * 0.45 - Math.hypot(a.x - b.x, a.z - b.z);
         if (gap <= 0 || a.still || b.still) continue;
-        a.pull({ x: a.x * 2 - b.x, y: 0, z: a.z * 2 - b.z }, gap * 4, dt);
-        b.pull({ x: b.x * 2 - a.x, y: 0, z: b.z * 2 - a.z }, gap * 4, dt);
+        nudge(a, b, gap, dt);
+        nudge(b, a, gap, dt);
       }
     }
   };
@@ -89,7 +95,7 @@ export function createEntities(ctx: GameContext, search = typeof location === 'u
       for (const m of spawner.monsters) m.update(dt);
       env.shots.end();
       separate(dt);
-      if (!preview) spawner.update(dt);
+      spawner.update(dt, !preview);
       // A boss is announced while it fights, and forgotten once left behind.
       for (const m of spawner.monsters) {
         if (!m.bossState || m.still || !m.alive) continue;

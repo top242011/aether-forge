@@ -169,6 +169,11 @@ export class Loot {
     if (drop.age > 60 && !drop.modifier) drop.live = false;
   }
 
+  private publish(mesh: InstancedMesh): void {
+    mesh.visible = mesh.count > 0;
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
   update(dt: number): void {
     this.time += dt;
     this.orbMesh.count = this.gemMesh.count = this.haloMesh.count = 0;
@@ -188,10 +193,9 @@ export class Loot {
       this.gemMesh.setColorAt(this.gemMesh.count++, color);
       this.haloMesh.setMatrixAt(this.haloMesh.count++, this.matrix.compose(item.position, this.rotation, this.scale.set(1, 1, 1)));
     }
-    for (const mesh of [this.orbMesh, this.gemMesh, this.haloMesh]) {
-      mesh.visible = mesh.count > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
+    this.publish(this.orbMesh);
+    this.publish(this.gemMesh);
+    this.publish(this.haloMesh);
     this.gemMesh.instanceColor!.needsUpdate = true;
   }
 

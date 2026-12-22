@@ -36,13 +36,18 @@ export interface Env {
 const isStatic = (c: Collider) => c.parent() === null;
 const isProp = (c: Collider) => c.parent() === null && c.shapeType() !== RAPIER.ShapeType.HeightField;
 
+const BALL = new RAPIER.Ball(1);
+const AT = { x: 0, y: 0, z: 0 };
+const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
+const TURNS = [0, 0.7, 1.4, 2.1];
+
 /** True if a body of `radius` standing at (x, z) would be inside a solid prop. */
 export function blocked(ctx: GameContext, x: number, z: number, radius: number): boolean {
-  const y = ctx.world.heightAt(x, z) + radius + 0.35;
-  return ctx.physics.intersectionWithShape(
-    { x, y, z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Ball(radius),
-    undefined, undefined, undefined, undefined, isProp,
-  ) !== null;
+  BALL.radius = radius;
+  AT.x = x;
+  AT.y = ctx.world.heightAt(x, z) + radius + 0.35;
+  AT.z = z;
+  return ctx.physics.intersectionWithShape(AT, UPRIGHT, BALL, undefined, undefined, undefined, undefined, isProp) !== null;
 }
 
 export class Monster implements CombatTarget {
@@ -91,7 +96,9 @@ export class Monster implements CombatTarget {
   private color: Color;
   private body: number;
   private legs: number;
-  private wings: number;
+  private lostLegs = 0;
+  private lostWing = false;
+  private usable: Attack[] = [];
   private a = new Vector3();
   private b = new Vector3();
   private c = new Vector3();
@@ -116,7 +123,7 @@ export class Monster implements CombatTarget {
     this.lift = this.species.fly;
     this.color = new Color(ELEMENTS[this.element].circle);
     this.legs = this.rig.parts.filter((p) => p.spec.kind.includes('leg')).length;
-    this.wings = this.rig.parts.filter((p) => p.spec.kind === 'wing').length;
+    this.assess();
     this.bossState = blueprint.isBoss ? {
       name: this.species.name, element: this.element, hp: this.hp, maxHp: this.hp, break: 0, maxBreak: this.species.maxBreak,
     } : null;
@@ -135,19 +142,27 @@ export class Monster implements CombatTarget {
 
   /** Broken legs slow it down; a grounded flyer crawls. */
   get speed(): number {
-    const lost = this.rig.parts.filter((p) => p.broken && p.spec.kind.includes('leg')).length;
-    return this.species.speed * (this.legs ? 1 - 0.7 * (lost / this.legs) : 1) * (this.grounded && this.species.fly ? 0.55 : 1);
+    const legs = this.legs ? 1 - 0.7 * (this.lostLegs / this.legs) : 1;
+    return this.species.speed * legs * (this.lostWing && this.species.fly ? 0.55 : 1);
   }
 
   get grounded(): boolean {
-    return this.wings > 0 && this.rig.parts.some((p) => p.broken && p.spec.kind === 'wing');
+    return this.lostWing;
   }
 
   /** Attacks whose body part is still attached. */
-  usableAttacks(): Attack[] {
-    const usable = this.species.attacks.filter((a) => !a.part || !this.rig.parts.some((p) => p.id === a.part && p.broken));
+  usableAttacks(): readonly Attack[] {
+    return this.usable;
+  }
+
+  /** What is left after the latest break. */
+  private assess(): void {
+    const { parts } = this.rig;
+    this.lostLegs = parts.filter((p) => p.broken && p.spec.kind.includes('leg')).length;
+    this.lostWing = parts.some((p) => p.broken && p.spec.kind === 'wing');
+    const usable = this.species.attacks.filter((a) => !a.part || !parts.some((p) => p.id === a.part && p.broken));
     const proper = usable.filter((a) => !a.fallback);
-    return proper.length ? proper : usable;
+    this.usable = proper.length ? proper : usable;
   }
 
   private enter(state: State): void {
@@ -184,7 +199,9 @@ export class Monster implements CombatTarget {
   }
 
   private tryMove(dx: number, dz: number): boolean {
-    if (blocked(this.env.ctx, this.x + dx, this.z + dz, this.body)) return false;
+    const { ctx } = this.env;
+    // If a prop streamed in on top of it, let it walk out instead of staying stuck.
+    if (blocked(ctx, this.x + dx, this.z + dz, this.body) && !blocked(ctx, this.x, this.z, this.body)) return false;
     this.x += dx;
     this.z += dz;
     return true;
@@ -201,8 +218,10 @@ export class Monster implements CombatTarget {
     if (distance < 0.05) return;
     const heading = Math.atan2(x - this.x, z - this.z);
     const step = Math.min(distance, speed * dt);
-    for (const turn of [0, 0.7, 1.4, 2.1]) {
-      for (const side of turn ? [this.turnSide, -this.turnSide] : [1]) {
+    for (const turn of TURNS) {
+      // Straight ahead once, then each way round, last successful side first.
+      for (let option = 0; option < (turn ? 2 : 1); option++) {
+        const side = option ? -this.turnSide : this.turnSide;
         const angle = heading + turn * side;
         if (!this.tryMove(Math.sin(angle) * step, Math.cos(angle) * step)) continue;
         if (turn) this.turnSide = side;
@@ -243,14 +262,19 @@ export class Monster implements CombatTarget {
           break;
         }
         this.face(px, pz, dt);
-        const usable = this.usableAttacks();
+        const { usable } = this;
         if (!usable.length) break;
-        const reaches = (a: Attack) => distance <= (a.kind === 'melee' ? a.range + a.radius * 0.6 : a.range);
-        // Prefer the next attack in turn among those in reach.
-        const inReach = usable.filter(reaches);
-        const attack = inReach.length ? inReach[this.attacks % inReach.length] : null;
-        const melee = usable.find((a) => a.kind === 'melee');
-        const stop = melee ? melee.range : Math.max(...usable.map((a) => a.range)) * 0.7;
+        // Take the next attack in turn that reaches. Melee closes in; a pure shooter keeps its distance.
+        let attack: Attack | null = null;
+        let melee = 0;
+        let far = 0;
+        for (let i = 0; i < usable.length; i++) {
+          const a = usable[(this.attacks + i) % usable.length];
+          if (a.kind === 'melee') melee ||= a.range;
+          else far = Math.max(far, a.range * 0.7);
+          if (!attack && distance <= (a.kind === 'melee' ? a.range + a.radius * 0.6 : a.range)) attack = a;
+        }
+        const stop = melee || far;
         if (distance > stop) this.walk(px, pz, this.speed, dt);
         if (attack && this.cooldown <= 0 && (attack.kind === 'melee' || this.sees(Math.min(distance, NOTICE_RANGE)))) {
           this.begin(attack, distance);
@@ -333,7 +357,9 @@ export class Monster implements CombatTarget {
   private place(dt: number): void {
     const { pose, status, state } = this;
     if (!status.frozen) pose.time += dt;
-    const height = status.lifted ? 2.5 : this.grounded ? 0 : this.species.fly;
+    // With legs gone the body sags, so it does not hover where they were.
+    const sag = this.legs ? -0.45 * this.rig.height * (this.lostLegs / this.legs) : 0;
+    const height = status.lifted ? 2.5 : (this.grounded ? 0 : this.species.fly) + sag;
     this.lift += (height - this.lift) * Math.min(1, dt * 4);
     pose.wind = state === 'TELEGRAPH' ? Math.min(1, this.timer / (this.windup * 0.7)) : 0;
     pose.strike = state === 'ATTACK' ? Math.sin(Math.min(1, this.timer / ATTACK_TIME) * Math.PI) : 0;
@@ -435,6 +461,7 @@ export class Monster implements CombatTarget {
     };
     gather(part);
     this.brokenParts++;
+    this.assess();
 
     const at = new Vector3();
     const scale = new Vector3();

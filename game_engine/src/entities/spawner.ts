@@ -64,7 +64,8 @@ export class Spawner {
     return false;
   }
 
-  update(dt: number): void {
+  /** Clears away the dead and the left behind; with `populate`, also brings in new ones. */
+  update(dt: number, populate = true): void {
     const { ctx } = this.env;
     const p = ctx.player.position;
     for (let i = this.monsters.length - 1; i >= 0; i--) {
@@ -74,6 +75,7 @@ export class Spawner {
       this.monsters.splice(i, 1);
     }
 
+    if (!populate) return;
     const boss = this.monsters.some((m) => m.blueprint.isBoss);
     if (!boss) this.bossTimer += dt;
     this.timer += dt;

@@ -46,7 +46,7 @@ export interface Rig {
 /** Normal-size multiplier per species; bosses tower over the player. */
 const SIZE: Record<SpeciesId, number> = {
   horned_beast: 1.05, winged_stalker: 1.05, stone_golem: 1, floating_sentinel: 1, crystal_wolf: 1.1, ice_wraith: 1.05,
-  antlered_guardian: 1.2, golem_colossus: 2.2, frost_drake: 1.5,
+  antlered_guardian: 1.4, golem_colossus: 2.2, frost_drake: 1.5,
 };
 /** Torso centre above the ground before scaling. */
 const STAND: Record<SpeciesId, number> = {

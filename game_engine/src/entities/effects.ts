@@ -108,7 +108,7 @@ export class Shots {
 
   constructor(scene: Scene) {
     this.scene = scene;
-    this.mesh = new InstancedMesh(new OctahedronGeometry(0.3), new MeshBasicMaterial(), MAX_RINGS);
+    this.mesh = new InstancedMesh(new OctahedronGeometry(0.2), new MeshBasicMaterial(), MAX_RINGS);
     this.mesh.setColorAt(0, new Color('#FFF7C2'));
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
