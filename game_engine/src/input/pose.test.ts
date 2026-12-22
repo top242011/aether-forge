@@ -1,4 +1,4 @@
-import { Group, PerspectiveCamera, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { PoseMessage } from '../config/contracts';
 import { aimToWorld, createPoseBridge } from './pose';
@@ -189,14 +189,10 @@ test('dispose closes the socket and leaves no timers, also while waiting to reco
   expect(FakeSocket.all).toHaveLength(2);
 });
 
-test('turns camera-space aim into world space, including the parents of the camera', () => {
-  const camera = new PerspectiveCamera();
+test('turns camera-space aim into world space by heading only', () => {
   const out = new Vector3();
-  camera.rotation.y = Math.PI / 2; // looking towards -x
-  expect(aimToWorld([0, 0, -1], camera, out)).toBe(out);
+  expect(aimToWorld([0, 0, -1], Math.PI / 2, out)).toBe(out); // looking towards -x
   expect(out.distanceTo(new Vector3(-1, 0, 0))).toBeLessThan(1e-9);
-  expect(aimToWorld([1, 0, 0], camera, out).distanceTo(new Vector3(0, 0, -1))).toBeLessThan(1e-9);
-  const rig = new Group().add(camera);
-  rig.rotation.y = Math.PI / 2;
-  expect(aimToWorld([0, 0, -1], camera, out).distanceTo(new Vector3(0, 0, 1))).toBeLessThan(1e-9);
+  expect(aimToWorld([1, 0, 0], Math.PI / 2, out).distanceTo(new Vector3(0, 0, -1))).toBeLessThan(1e-9);
+  expect(aimToWorld([0, 1, 0], 1, out).y).toBeCloseTo(1);
 });

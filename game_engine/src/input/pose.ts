@@ -1,4 +1,4 @@
-import { Quaternion, type Camera, type Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { SPELL_POSES, type DeliveryId, type PoseMessage, type SpellPose } from '../config/contracts';
 import { ELEMENTS } from '../config/elements';
 
@@ -137,9 +137,12 @@ export function createPoseBridge(handlers: PoseHandlers, options: { url?: string
   };
 }
 
-const orientation = new Quaternion();
+const UP = new Vector3(0, 1, 0);
 
-/** Writes the world-space direction of a camera-space `aim_dir` into `out` and returns it. */
-export function aimToWorld(aimDir: PoseMessage['aim_dir'], camera: Camera, out: Vector3): Vector3 {
-  return out.set(aimDir[0], aimDir[1], aimDir[2]).applyQuaternion(camera.getWorldQuaternion(orientation));
+/**
+ * Writes the world direction of a camera-space `aim_dir` into `out` and returns it. Only the heading of the
+ * camera counts: it looks down at the player, and pointing straight ahead must not hit the ground.
+ */
+export function aimToWorld(aimDir: PoseMessage['aim_dir'], yaw: number, out: Vector3): Vector3 {
+  return out.set(...aimDir).applyAxisAngle(UP, yaw);
 }
