@@ -157,6 +157,13 @@ export function createPlayer(
       return camera.position.clone().addScaledVector(forward, hit.timeOfImpact);
     },
 
+    moveTo(x: number, z: number) {
+      position.set(x, terrain.heightAt(x, z) + CENTER_HEIGHT + 0.05, z);
+      previous.copy(position);
+      body.setTranslation(position, true);
+      velocityY = 0;
+    },
+
     dispose() {
       physics.removeCharacterController(controller);
       physics.removeRigidBody(body);

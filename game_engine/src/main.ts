@@ -1,8 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import type { GameContext, GameEvents } from './config/contracts';
 import { createEntities } from './entities';
 import { createInput } from './input/input';
+import { aimToWorld, createPoseBridge } from './input/pose';
+import { createDevVfx } from './spells/devVfx';
+import { createSpells } from './spells/spells';
 import './style.css';
 import { createUi, paused } from './ui';
 import { createWorldSystem } from './world';
@@ -53,13 +56,7 @@ const spawn = { x: number('x', home.x), z: number('z', home.z) };
 
 const events = new EventDispatcher<GameEvents>();
 const input = createInput(canvas, {
-  cast(charge) {
-    const position = player.aim();
-    if (!position) return;
-    events.dispatchEvent({
-      type: 'terrain:impact', position, radius: 3 + 2 * charge, depth: 1.4 + 1.4 * charge, element: input.state.element,
-    });
-  },
+  cast: (charge) => void spells.cast(charge),
 }, number('yaw', 0), number('pitch', 0.22));
 
 const ctx: GameContext = {
@@ -80,13 +77,30 @@ const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
 const entities = createEntities(ctx);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
+const vfx = createDevVfx(scene, events); // stand-in until ctx.vfx exists
+let poseCharge: number | null = null;
+const spells = createSpells(ctx, vfx, {
+  charge: () => input.charge() ?? poseCharge, dummies: query.get('dummies') === '1',
+});
+
+const aim = new Vector3();
+const pose = createPoseBridge({
+  onCast(delivery, aimDir, charge) {
+    if (input.state.forgeOpen) return;
+    // Only the bow has a draw distance; the other gestures cast at full power.
+    spells.castPose(delivery, aimToWorld(aimDir, input.state.yaw, aim), delivery === 'ARROW' ? charge : 1);
+  },
+  onBarrier: (on) => spells.setPoseBarrier(on && !input.state.forgeOpen),
+  onCharge(charge) {
+    poseCharge = input.state.forgeOpen ? null : charge;
+  },
+});
+events.addEventListener('player:died', () => player.moveTo(home.x, home.z));
 
 const crosshair = document.createElement('div');
 crosshair.id = 'crosshair';
 document.querySelector('#ui')!.append(crosshair);
-// Stub until the spells module provides describe and testFire.
-const ui = createUi(ctx, { testFire() {}, camActive: () => false, describe: ({ element, delivery, modifiers }) => ({
-  name: `${element} ${delivery.toLowerCase()}`, damage: 20, manaCost: 10 + 5 * modifiers.filter(Boolean).length, reactionHints: [] }) });
+const ui = createUi(ctx, { describe: spells.describe, testFire: spells.testFire, camActive: () => pose.active });
 
 let last = performance.now();
 let accumulator = 0;
@@ -97,6 +111,7 @@ renderer.setAnimationLoop((now: number) => {
   accumulator += gameDt;
   for (let i = 0; i < MAX_STEPS && accumulator >= STEP; i++) {
     player.step(STEP);
+    spells.update(STEP);
     physics.step();
     world.debris.step(STEP);
     accumulator -= STEP;
@@ -106,6 +121,8 @@ renderer.setAnimationLoop((now: number) => {
   player.render(world.alpha, dt);
   world.focus.copy(player.view);
   Object.assign(ctx.player.position, { x: player.view.x, y: player.view.y, z: player.view.z });
+  spells.render(world.alpha);
+  vfx.update(gameDt);
   world.update(gameDt);
   entities.update(gameDt);
   renderer.render(scene, camera);
@@ -113,4 +130,4 @@ renderer.setAnimationLoop((now: number) => {
 });
 
 // Read by the headless capture and verification script in development only.
-if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, entities } });
+if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, entities, spells, vfx } });

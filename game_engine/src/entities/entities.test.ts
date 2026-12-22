@@ -271,6 +271,13 @@ describe('ai', () => {
     expect(m.state).not.toBe('TELEGRAPH');
   });
 
+  test('a status of zero seconds ends it early', () => {
+    const m = hunter(setup().system);
+    m.applyStatus('frozen', 2);
+    m.applyStatus('frozen', 0);
+    expect(m.status.frozen).toBe(0);
+  });
+
   test('stagger ends after 1.5 s and cancels the attack', () => {
     const { log, system } = setup();
     const m = hunter(system);

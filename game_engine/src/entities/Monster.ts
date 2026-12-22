@@ -501,7 +501,8 @@ export class Monster implements CombatTarget {
 
   applyStatus(status: 'frozen' | 'lifted' | 'blinded', seconds: number): void {
     if (!this.alive) return;
-    this.status[status] = Math.max(this.status[status], seconds);
+    // Zero ends the status early: spells do this when they shatter a frozen target.
+    this.status[status] = seconds === 0 ? 0 : Math.max(this.status[status], seconds);
     if (status === 'blinded') this.loseTarget();
     // Swept off its feet, it drops the attack. Freezing only pauses it.
     if (status === 'lifted' && (this.state === 'TELEGRAPH' || this.state === 'ATTACK')) this.enter('AGGRO');

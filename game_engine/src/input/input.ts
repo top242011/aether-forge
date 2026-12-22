@@ -69,7 +69,7 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
   addEventListener('mouseup', (e) => {
     if (e.button === 2) state.barrier = false;
     if (e.button === 0 && chargeStart !== null) {
-      handlers.cast(Math.min(1, (performance.now() - chargeStart) / 1000 / CHARGE_SECONDS));
+      handlers.cast(charge()!);
       chargeStart = null;
     }
   }, { signal });
@@ -83,5 +83,7 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
     else release();
   }, { signal });
 
-  return { state, dispose: () => abort.abort() };
+  /** Charge of a held left button, or null. */
+  const charge = () => (chargeStart === null ? null : Math.min(1, (performance.now() - chargeStart) / 1000 / CHARGE_SECONDS));
+  return { state, charge, dispose: () => abort.abort() };
 }
