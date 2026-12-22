@@ -4,7 +4,7 @@ import { partGeometries, toonMaterial } from './materials';
 import { PART_KINDS, type PartKind } from './props';
 import type { Terrain } from './terrain';
 
-export const MAX_DEBRIS = 200;
+export const MAX_DEBRIS = 120;
 const LIFETIME = 9;
 /** Membership 0x0002: the character controller filters this out. */
 const DEBRIS_GROUPS = (0x0002 << 16) | 0xffff;

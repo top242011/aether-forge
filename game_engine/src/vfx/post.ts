@@ -2,8 +2,8 @@
 // effects are drawn once more into a small target that is blurred and laid over it. Sending the whole frame through
 // an HDR target instead halves the frame rate at 2x pixel ratio on an Apple M3.
 import {
-  type Camera, CustomBlending, HalfFloatType, MeshBasicMaterial, OneFactor, OneMinusDstColorFactor, type Scene,
-  ShaderMaterial, Vector2, type Vector3, WebGLRenderTarget, type WebGLRenderer,
+  type Camera, CustomBlending, HalfFloatType, MeshBasicMaterial, type Object3D, OneFactor, OneMinusDstColorFactor, type Scene,
+  ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type WebGLRenderer,
 } from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -68,18 +68,30 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Camera
     renderer.autoClear = autoClear;
   }
 
+  /** `shake` displaces the camera for this frame only. Without `glow` nothing is drawn twice. */
+  function render(shake: Vector3, glow: boolean) {
+    camera.position.add(shake);
+    renderer.render(scene, camera);
+    if (glow) drawGlow();
+    camera.position.sub(shake);
+  }
+
   return {
+    render,
+    /** Compiles every shader now, hidden meshes included, so the first cast does not stall. */
+    warmUp() {
+      const hidden: Object3D[] = [];
+      scene.traverse((o) => {
+        if (!o.visible) hidden.push(o);
+      });
+      for (const o of hidden) o.visible = true;
+      render(new Vector3(), true);
+      for (const o of hidden) o.visible = false;
+    },
     resize(width: number, height: number) {
       // Half resolution: the result is blurred anyway.
       target.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
       bloom.setSize(target.width, target.height);
-    },
-    /** `shake` displaces the camera for this frame only. Without `glow` nothing is drawn twice. */
-    render(shake: Vector3, glow: boolean) {
-      camera.position.add(shake);
-      renderer.render(scene, camera);
-      if (glow) drawGlow();
-      camera.position.sub(shake);
     },
     dispose() {
       target.dispose();

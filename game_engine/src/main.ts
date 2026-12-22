@@ -15,7 +15,8 @@ import { createPlayer } from './world/player';
 import { Terrain } from './world/terrain';
 
 const STEP = 1 / 60;
-const MAX_STEPS = 5;
+/** A slower frame slows the game down instead of piling up physics steps. */
+const MAX_STEPS = 3;
 
 await RAPIER.init();
 const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -109,6 +110,7 @@ crosshair.id = 'crosshair';
 document.querySelector('#ui')!.append(crosshair);
 const ui = createUi(ctx, { describe: spells.describe, testFire: spells.testFire, camActive: () => pose.active });
 
+post.warmUp();
 let last = performance.now();
 let accumulator = 0;
 renderer.setAnimationLoop((now: number) => {
