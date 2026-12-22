@@ -46,7 +46,11 @@ export function createUi(ctx: GameContext, hooks: UiHooks): GameSystem {
 
   const actions: ForgeActions = {
     describe: hooks.describe,
-    testFire: hooks.testFire,
+    // The Forge covers the view, so it closes to show the spell.
+    testFire() {
+      actions.close();
+      hooks.testFire();
+    },
     setElement(element) {
       ctx.input.element = element;
       store.sync();
