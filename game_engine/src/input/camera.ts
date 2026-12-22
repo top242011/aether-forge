@@ -102,14 +102,15 @@ export function createCamera(feed: (message: PoseMessage | null) => void) {
     const receive = ({ data }: MessageEvent<Reply>) => {
       if (session !== self) return;
       if ('error' in data) return fail(data.error);
-      if ('ready' in data) {
-        store.setState({ status: 'on' });
-      } else {
+      if ('message' in data) {
         const { tracking, spell_pose: pose } = data.message;
         feed(data.message);
         draw(video, data);
         const shown = store.getState();
-        if (shown.tracking !== tracking || shown.pose !== pose) store.setState({ tracking, pose });
+        // Still loading until the first frame: it takes seconds, because it compiles the models.
+        if (shown.status !== 'on' || shown.tracking !== tracking || shown.pose !== pose) {
+          store.setState({ status: 'on', tracking, pose });
+        }
       }
       next();
     };
