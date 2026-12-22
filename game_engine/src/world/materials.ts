@@ -23,9 +23,9 @@ function ramp(): DataTexture {
 const gradientMap = ramp();
 
 export function toonMaterial(
-  options: { vertexColors?: boolean; side?: Side; wind?: boolean; color?: string } = {},
+  options: { vertexColors?: boolean; side?: Side; wind?: boolean; nearFade?: boolean; color?: string } = {},
 ): MeshToonMaterial {
-  const { wind, ...parameters } = options;
+  const { wind, nearFade, ...parameters } = options;
   const material = new MeshToonMaterial({ gradientMap, ...parameters });
   material.onBeforeCompile = (shader) => {
     // Soft sky-blue rim light.
@@ -34,6 +34,15 @@ export function toonMaterial(
       `outgoingLight += vec3(0.10, 0.16, 0.22) * pow(1.0 - saturate(dot(normal, geometryViewDir)), 4.0)${wind ? ' * 0.0' : ''};
        #include <opaque_fragment>`,
     );
+    if (nearFade) {
+      // Dither away what stands between the camera and the player, about 7 units ahead.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+         float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+         if (smoothstep(4.0, 8.0, length(vViewPosition)) <= grain) discard;`,
+      );
+    }
     if (!wind) return;
     shader.uniforms.uTime = windTime;
     shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
@@ -51,7 +60,7 @@ export function toonMaterial(
       '#include <normal_fragment_begin>\nnormal = normalize(vNormal);',
     );
   };
-  material.customProgramCacheKey = () => `toon-${wind ? 'wind' : 'solid'}`;
+  material.customProgramCacheKey = () => `toon-${wind ? 'wind' : nearFade ? 'fade' : 'solid'}`;
   return material;
 }
 

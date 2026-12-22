@@ -1,19 +1,9 @@
+import type { InputState } from '../config/contracts';
 import { ELEMENTS, type ElementId } from '../config/elements';
 
 const ELEMENT_KEYS = Object.keys(ELEMENTS) as ElementId[]; // keys 1-7, in palette order
 const SENSITIVITY = 0.0025;
 const CHARGE_SECONDS = 1.2;
-
-export interface InputState {
-  moveX: number;
-  moveY: number;
-  jump: boolean;
-  yaw: number;
-  pitch: number;
-  element: ElementId;
-  barrier: boolean;
-  forgeOpen: boolean;
-}
 
 export interface InputHandlers {
   /** Left button released; charge is 0..1. */
@@ -30,6 +20,8 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
   const abort = new AbortController();
   const { signal } = abort;
   const locked = () => document.pointerLockElement === target;
+  // Some browsers and embedded views refuse pointer lock; the mouse must still play the game.
+  let refused = false;
 
   const move = () => {
     const axis = (plus: string, minus: string) => Number(held.has(plus)) - Number(held.has(minus));
@@ -61,8 +53,11 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
   target.addEventListener('mousedown', (e) => {
     if (!locked()) {
       // The first click only captures the mouse, so it does not dig a crater.
-      void Promise.resolve(target.requestPointerLock()).catch(() => {});
-      return;
+      void Promise.resolve(target.requestPointerLock()).catch((error) => {
+        if (!refused) console.warn('Mouse capture was refused; playing without it.', error);
+        refused = true;
+      });
+      if (!refused) return;
     }
     if (e.button === 0) chargeStart = performance.now();
     if (e.button === 2) state.barrier = true;
@@ -75,12 +70,13 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
     }
   }, { signal });
   addEventListener('mousemove', (e) => {
-    if (!locked()) return;
+    if (!locked() && !refused) return;
     state.yaw -= e.movementX * SENSITIVITY;
     state.pitch = Math.min(1.2, Math.max(-0.6, state.pitch + e.movementY * SENSITIVITY));
   }, { signal });
   document.addEventListener('pointerlockchange', () => {
-    if (!locked()) release();
+    if (locked()) refused = false;
+    else release();
   }, { signal });
 
   return { state, dispose: () => abort.abort() };

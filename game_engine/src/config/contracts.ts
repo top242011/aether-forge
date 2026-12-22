@@ -72,12 +72,42 @@ export interface WorldQuery {
   biomeAt(x: number, z: number): BiomeId;
 }
 
+/** Live input, updated in place. Modules read it and never write it. */
+export interface InputState {
+  moveX: number;
+  moveY: number;
+  jump: boolean;
+  yaw: number;
+  pitch: number;
+  element: ElementId;
+  barrier: boolean;
+  forgeOpen: boolean;
+}
+
+export type VfxKind =
+  | 'circle' | 'bow' | 'barrier' | 'arrow' | 'beam' | 'orb' | 'lance' | 'rain_drop' | 'mine';
+
+export interface VfxHandle {
+  /** For a beam, `scale` is its length. Otherwise it is a size multiplier. */
+  set(position: Vec3, direction: Vec3, scale: number): void;
+  setCharge(charge: number): void;
+  /** Fades out and returns to the pool. The handle must not be used afterwards. */
+  release(): void;
+}
+
+/** Drawn by the vfx module, driven by spells. Reactions are drawn from `reaction:triggered`. */
+export interface VfxApi {
+  attach(kind: VfxKind, element: ElementId, position: Vec3, direction: Vec3, scale: number): VfxHandle;
+  burst(kind: 'impact' | 'shatter' | 'nova', element: ElementId, position: Vec3, radius: number): void;
+}
+
 export interface GameContext {
   scene: Scene;
   camera: Camera;
   physics: World;
   events: EventDispatcher<GameEvents>;
   world: WorldQuery;
+  input: Readonly<InputState>;
 }
 
 // Every module exposes a factory `(ctx: GameContext) => GameSystem`; main.ts composes them.

@@ -49,18 +49,18 @@ const terrain = new Terrain(seed, new DestructionDeltaStore(seed, storage));
 const home = terrain.findSpawn();
 const spawn = { x: number('x', home.x), z: number('z', home.z) };
 
-const ctx: GameContext = { scene, camera, physics, events: new EventDispatcher<GameEvents>(), world: terrain };
-
+const events = new EventDispatcher<GameEvents>();
 const input = createInput(canvas, {
   cast(charge) {
     const position = player.aim();
     if (!position) return;
-    ctx.events.dispatchEvent({
+    events.dispatchEvent({
       type: 'terrain:impact', position, radius: 3 + 2 * charge, depth: 1.4 + 1.4 * charge, element: input.state.element,
     });
   },
 }, number('yaw', 0), number('pitch', 0.22));
 
+const ctx: GameContext = { scene, camera, physics, events, world: terrain, input: input.state };
 const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);

@@ -76,6 +76,7 @@ export class ChunkManager {
   private flower = flowerGeometry();
   private geometries = partGeometries();
   private partMaterial = toonMaterial();
+  private foliageMaterial = toonMaterial({ nearFade: true });
   readonly partMeshes = {} as Record<PartKind, InstancedMesh>;
 
   private scene: Scene;
@@ -89,7 +90,8 @@ export class ChunkManager {
     this.terrain = terrain;
     this.spawn = spawn;
     for (const kind of PART_KINDS) {
-      const mesh = new InstancedMesh(this.geometries[kind], this.partMaterial, PART_CAPACITY[kind]);
+      const mesh = new InstancedMesh(
+        this.geometries[kind], kind === 'foliage' ? this.foliageMaterial : this.partMaterial, PART_CAPACITY[kind]);
       mesh.count = 0;
       mesh.setColorAt(0, GROUND.dirt);
       mesh.frustumCulled = false; // one mesh spans every loaded chunk
@@ -437,7 +439,7 @@ export class ChunkManager {
     for (const chunk of [...this.chunks.values()]) this.unload(chunk);
     for (const mesh of Object.values(this.partMeshes)) mesh.dispose();
     for (const g of [...Object.values(this.geometries), this.tuft, this.flower]) g.dispose();
-    for (const m of [this.terrainMaterial, this.grassMat, this.partMaterial]) m.dispose();
+    for (const m of [this.terrainMaterial, this.grassMat, this.partMaterial, this.foliageMaterial]) m.dispose();
     this.scene.remove(this.group);
     this.queue = [];
     this.center = '';
