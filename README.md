@@ -9,5 +9,5 @@ npm install
 npm run dev
 ```
 
-Requires Node 22.12 or newer. The webcam server in `vision_server/` arrives in Phase 6.
+Requires Node 22.12 or newer. For webcam casting, see [vision_server/README.md](vision_server/README.md).
 See [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) for the plan and current scope.
