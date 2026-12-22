@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import type { GameContext, GameEvents } from './config/contracts';
+import { createEntities } from './entities';
 import { createInput } from './input/input';
 import { aimToWorld, createPoseBridge } from './input/pose';
 import { createDevVfx } from './spells/devVfx';
@@ -74,6 +75,7 @@ const ctx: GameContext = {
 };
 const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
+const entities = createEntities(ctx);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
 const vfx = createDevVfx(scene, events); // stand-in until ctx.vfx exists
 let poseCharge: number | null = null;
@@ -122,9 +124,10 @@ renderer.setAnimationLoop((now: number) => {
   spells.render(world.alpha);
   vfx.update(gameDt);
   world.update(gameDt);
+  entities.update(gameDt);
   renderer.render(scene, camera);
   ui.update(dt);
 });
 
 // Read by the headless capture and verification script in development only.
-if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, spells, vfx } });
+if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, entities, spells, vfx } });
