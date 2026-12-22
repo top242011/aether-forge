@@ -20,8 +20,8 @@ export function createSweep(ctx: GameContext) {
    */
   return function sweep(origin: Vec3, direction: Vec3, length: number, normal: Vector3): number {
     let best = Infinity;
-    Object.assign(ray.origin, { x: origin.x, y: origin.y, z: origin.z });
-    Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
+    ray.origin.x = origin.x; ray.origin.y = origin.y; ray.origin.z = origin.z;
+    ray.dir.x = direction.x; ray.dir.y = direction.y; ray.dir.z = direction.z;
     const solid = ctx.physics.castRayAndGetNormal(ray, length, true, flags, SOLID_ONLY);
     if (solid) {
       best = solid.timeOfImpact;

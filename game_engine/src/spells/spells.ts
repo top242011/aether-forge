@@ -466,14 +466,16 @@ export function createSpells(ctx: GameContext, vfx: VfxApi, options: SpellOption
         mines.push({ center: at, radius, shot, age: 0, handle });
       } else detonate(shot, at, radius);
     }
-    if (id !== 'MINE') flash(vfx.attach('circle', stats.spec.element, center, UP, delivery.radius * stats.size), 0.6);
+    // `scale` is a size multiplier; about 0.7 per unit of blast radius keeps the circle at the blast's edge.
+    const ring = delivery.radius * stats.size * 0.7;
+    if (id !== 'MINE') flash(vfx.attach('circle', stats.spec.element, center, UP, ring), 0.6);
   }
 
   function updateMines(dt: number): void {
     for (let i = mines.length - 1; i >= 0; i--) {
       const mine = mines[i];
       mine.age += dt;
-      const trip = mine.age >= MINE_ARM && combat.within(mine.center, mine.radius * 0.45).length > 0;
+      const trip = mine.age >= MINE_ARM && combat.touches(mine.center, mine.radius * 0.45);
       if (!trip && mine.age < MINE_LIFE) continue;
       mines.splice(i, 1);
       mine.handle.release();
@@ -578,7 +580,10 @@ export function createSpells(ctx: GameContext, vfx: VfxApi, options: SpellOption
     if (!barrier.up) {
       if (barrier.cooldown <= 0) barrier.integrity = Math.min(1, barrier.integrity + BARRIER_RECOVERY * dt);
       player.mana = Math.min(player.maxMana, player.mana + MANA_REGEN * dt);
-      if (want && !barrier.latched) raise(shotFor(spec('BARRIER'), 1), false);
+      // Without the mana the button has to be pressed again, so a held button does not retry every step.
+      if (want && !barrier.latched && barrier.cooldown <= 0 && barrier.integrity >= BARRIER_MINIMUM) {
+        barrier.latched = !raise(shotFor(spec('BARRIER'), 1), false);
+      }
       return;
     }
 

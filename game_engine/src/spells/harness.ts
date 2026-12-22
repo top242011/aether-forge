@@ -14,7 +14,8 @@ export function setup(options: SpellOptions = {}) {
   const events = new EventDispatcher<GameEvents>();
   const camera = new PerspectiveCamera();
   camera.position.set(0, 1.3, 6);
-  const ctx: GameContext = {
+  // Asserted, not annotated, so the harness still compiles when GameContext gains `vfx`.
+  const ctx = {
     scene: new Scene(), camera, physics, events,
     world: { heightAt: () => 0, biomeAt: () => 'sunlit_meadow' },
     input: {
@@ -31,7 +32,7 @@ export function setup(options: SpellOptions = {}) {
     forge: { delivery: 'ARROW', modifiers: [null, null, null] },
     targets: new Set(),
     boss: null,
-  };
+  } as GameContext;
 
   const log = {
     damage: [] as GameEvents['damage:dealt'][],

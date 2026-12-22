@@ -69,6 +69,15 @@ export function createCombat(ctx: GameContext) {
     return found;
   };
 
+  const touches = (center: Vec3, radius: number) => {
+    for (const target of ctx.targets) {
+      const p = target.position;
+      const reach = radius + target.radius;
+      if (target.alive && Math.hypot(p.x - center.x, p.y - center.y, p.z - center.z) <= reach) return true;
+    }
+    return false;
+  };
+
   const nearest = (from: Vec3, range: number, skip?: ReadonlySet<CombatTarget>): CombatTarget | null => {
     let best: CombatTarget | null = null;
     let distance = range;
@@ -247,7 +256,7 @@ export function createCombat(ctx: GameContext) {
   }
 
   return {
-    hit, chain, crater, impulse, vortex, within, nearest, alive,
+    hit, chain, crater, impulse, vortex, within, touches, nearest, alive,
     get time() {
       return time;
     },
