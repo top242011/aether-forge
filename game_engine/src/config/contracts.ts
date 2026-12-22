@@ -61,6 +61,7 @@ export type GameEvents = {
     targetId: string; amount: number; element: ElementId; position: Vec3; isCrit: boolean;
   };
   'player:hit': { amount: number; element: ElementId };
+  'player:died': { position: Vec3 };
   'monster:partBroken': { monsterId: string; partId: string; position: Vec3 };
   'monster:died': { monsterId: string; position: Vec3; level: number; isBoss: boolean };
   'loot:collected': { xp: number; modifier: ModifierId | null };
@@ -72,7 +73,7 @@ export interface WorldQuery {
   biomeAt(x: number, z: number): BiomeId;
 }
 
-/** Live input, updated in place. Modules read it and never write it. */
+/** Live input, updated in place. */
 export interface InputState {
   moveX: number;
   moveY: number;
@@ -101,13 +102,79 @@ export interface VfxApi {
   burst(kind: 'impact' | 'shatter' | 'nova', element: ElementId, position: Vec3, radius: number): void;
 }
 
+export interface PartHit {
+  partId: string;
+  position: Vec3;
+  distance: number;
+  isWeakPoint: boolean;
+}
+
+/** Final numbers: spells already applied matchup, weak point and reaction multipliers. */
+export interface SpellHit {
+  amount: number;
+  breakDamage: number;
+  element: ElementId;
+  partId: string | null; // null for area damage
+  ignoresArmor: boolean;
+  impulse: Vec3;
+}
+
+/** Implemented by entities, used by spells. Entities add and remove themselves in `ctx.targets`. */
+export interface CombatTarget {
+  readonly id: string;
+  readonly element: ElementId;
+  readonly position: Vec3; // live centre of the torso
+  readonly radius: number;
+  readonly alive: boolean;
+  /** Nearest body part hit by a sphere of `thickness` swept along the unit `direction`. */
+  raycast(origin: Vec3, direction: Vec3, maxDistance: number, thickness: number): PartHit | null;
+  applyHit(hit: SpellHit): void;
+  /** `blinded` loses its target, `lifted` floats helplessly, `frozen` cannot act. */
+  applyStatus(status: 'frozen' | 'lifted' | 'blinded', seconds: number): void;
+  /** Moves it towards a point, for gravity effects. `strength` is units per second. */
+  pull(towards: Vec3, strength: number, dt: number): void;
+}
+
+export interface PlayerState {
+  position: Vec3; // feet, written by main.ts
+  hp: number;
+  maxHp: number;
+  mana: number;
+  maxMana: number;
+  level: number;
+  xp: number;
+  xpToNext: number;
+  damageMultiplier: number;
+  /** Damage the barrier can still absorb from the front; 0 when it is down. Raised by spells, reduced by entities. */
+  barrier: number;
+  /** Owned modifiers. The three starting ones let the Forge be used at once. */
+  modifiers: Record<ModifierId, number>;
+}
+
+export interface BossState { name: string; element: ElementId; hp: number; maxHp: number; break: number; maxBreak: number }
+
+export interface SpellInfo {
+  name: string;
+  damage: number;
+  manaCost: number;
+  /** For example "+ wind: Fire Tornado". */
+  reactionHints: string[];
+}
+
 export interface GameContext {
   scene: Scene;
   camera: Camera;
   physics: World;
   events: EventDispatcher<GameEvents>;
   world: WorldQuery;
-  input: Readonly<InputState>;
+  /** Only ui writes here, and only `element` and `forgeOpen`. */
+  input: InputState;
+  player: PlayerState;
+  /** Delivery and modifiers of the forged spell. Its element is always `input.element`. Written by ui. */
+  forge: Omit<SpellSpec, 'element'>;
+  targets: Set<CombatTarget>;
+  /** Written by entities; null when no boss is fighting. */
+  boss: BossState | null;
 }
 
 // Every module exposes a factory `(ctx: GameContext) => GameSystem`; main.ts composes them.

@@ -60,7 +60,20 @@ const input = createInput(canvas, {
   },
 }, number('yaw', 0), number('pitch', 0.22));
 
-const ctx: GameContext = { scene, camera, physics, events, world: terrain, input: input.state };
+const ctx: GameContext = {
+  scene, camera, physics, events, world: terrain, input: input.state,
+  player: {
+    position: { x: spawn.x, y: terrain.heightAt(spawn.x, spawn.z), z: spawn.z },
+    hp: 100, maxHp: 100, mana: 100, maxMana: 100, level: 1, xp: 0, xpToNext: 100, damageMultiplier: 1, barrier: 0,
+    modifiers: {
+      SPLIT_3: 1, BOUNCE_2: 1, GIGANTIFY: 1,
+      PIERCE_ARMOR: 0, DELAY_NOVA: 0, HOMING_ARC: 0, GRAVITY_VORTEX: 0, CHAIN_CATALYST: 0,
+    },
+  },
+  forge: { delivery: 'ARROW', modifiers: [null, null, null] },
+  targets: new Set(),
+  boss: null,
+};
 const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
@@ -85,6 +98,7 @@ renderer.setAnimationLoop((now: number) => {
   world.alpha = accumulator / STEP;
   player.render(world.alpha, dt);
   world.focus.copy(player.view);
+  Object.assign(ctx.player.position, { x: player.view.x, y: player.view.y, z: player.view.z });
   world.update(dt);
   renderer.render(scene, camera);
 });
