@@ -4,17 +4,19 @@ Machine: MacBook with Apple M3 (8 GB), Chrome, 1710×903 at 2× pixel ratio, 15 
 
 ## Frame rate
 
-| Case | Machine quiet | Other programs busy (load 13-28) |
-|---|---|---|
-| Standing still | 60.2 FPS | 50.8 FPS |
-| Casting without pause | 59.2-60 FPS | 44.6 FPS |
-| Walking across chunks | not measured | 56.8 FPS |
-| Walking and casting | not measured | 50.9 FPS |
-| Heaviest spells (27 arrows, 27 raindrops, split nova, 9 beams), free mana | 45.2-49.4 FPS | 34.2 FPS (27 arrows) |
+Final production build, machine quiet (load 7):
 
-The quiet figures come from the development build before the final merge, the busy ones from the final production build.
-The 27-arrow run was made while the load was rising, so it is a lower bound. Draw calls peaked at 160.
-Single frames of 70-115 ms still occur, mostly when craters rebuild terrain. How much is machine load is not settled.
+| Case | FPS | Slowest frame |
+|---|---|---|
+| Standing still, 6 s | 60.2 | 24 ms |
+| Casting without pause, 10 s | 59.9 | 54 ms |
+| Walking across chunks, 15 s | 60.1 | 43 ms |
+| Walking and casting, 10 s | 59.9 | 31 ms |
+
+Heaviest spells with free mana (27 arrows, 27 raindrops, split nova, 9 beams) ran at 45.2-49.4 FPS on a development
+build shortly before, with some background load. With a load of 10-28 from other programs the final build ran at
+41-57 FPS, with frames up to 233 ms. The long frames noted in Phase 1 did not appear on the quiet machine.
+Draw calls peaked at 160.
 
 ## Played
 
@@ -38,5 +40,5 @@ Single frames of 70-115 ms still occur, mostly when craters rebuild terrain. How
 - Monsters have no body, so the player can walk through them.
 - Walls do not block area hits.
 - Balance numbers are untuned.
-- In one replay cycle the held barrier was raised twice. Cause not traced; the machine was overloaded.
+- A held webcam barrier was raised twice once, on an overloaded machine. Three of three were right on a quiet one.
 - Ruins collapse whole, and the crater list per chunk has no limit.
