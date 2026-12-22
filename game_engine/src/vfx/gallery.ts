@@ -8,7 +8,7 @@ const HELD: [VfxKind, number, number, number, [number, number, number], number, 
   ['circle', -7.2, 2.1, 6, [0.2, 0, 1], 1, 0],
   ['bow', -3.3, 2.1, 5, [1, 0.05, 0.3], 1.1, 0],
   ['barrier', 3.6, 1.7, 5, [-0.25, 0, 1], 0.9, 0],
-  ['mine', 5, 0, 1, [0, 1, 0], 1, 0],
+  ['mine', 3.6, 0, 0.5, [0, 1, 0], 1, 0],
   ['arrow', -8.5, 4.6, 9, [1, 0, 0], 1.3, 14],
   ['orb', -3, 4.6, 9, [1, 0, 0], 1.2, 9],
   ['lance', 3.6, 4.6, 9, [1, 0, 0], 1.1, 14],
@@ -32,7 +32,7 @@ export function createGallery(ctx: GameContext, element: ElementId, spawn: { x: 
     return { handle, base, direction, size, speed, position: base.clone() };
   });
   const impact = place(-13, 4.5, 10);
-  const shatter = place(-5.5, 0.4, 2.5);
+  const shatter = place(10, 0.4, 5);
   const nova = place(11.5, 2, 9);
   let time = 0;
   let cooldown = 0;
@@ -44,7 +44,7 @@ export function createGallery(ctx: GameContext, element: ElementId, spawn: { x: 
       if (cooldown <= 0) {
         cooldown = 1.3;
         ctx.vfx.burst('impact', element, impact, 2);
-        ctx.vfx.burst('shatter', element, shatter, 2.6);
+        ctx.vfx.burst('shatter', element, shatter, 2.2);
         ctx.vfx.burst('nova', element, nova, 2.2);
       }
       for (const { handle, base, direction, size, speed, position } of held) {

@@ -30,6 +30,9 @@ export interface Look {
   trailLength: number;
 }
 
+const LAYER_SPIN = [0.55, -0.9, 1.7];
+const BOW_TIPS = [-1, 1];
+
 export const easeOut = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
 export function circle(d: Draw, element: ElementId, at: Vector3, radius: number, normal: Vector3, t: number, fade = 1) {
@@ -37,7 +40,7 @@ export function circle(d: Draw, element: ElementId, at: Vector3, radius: number,
   const p = copy(at);
   const n = copy(normal).normalize();
   for (let layer = 0; layer < 3; layer++) {
-    const spin = [0.55, -0.9, 1.7][layer] * t;
+    const spin = LAYER_SPIN[layer] * t;
     const q = copy(p).addScaledVector(n, layer * 0.025);
     d.circle(circleCell(element, layer), q, radius, n, spin, c.hot, c.circle, c.edge, fade);
   }
@@ -146,7 +149,7 @@ function beam(d: Draw, fx: Look, t: number) {
     const p = along(s).addScaledVector(u, Math.cos(a) * 0.55).addScaledVector(v, Math.sin(a) * 0.55);
     mote(d, element, p, 0.42 * fade, dir, t, fx.seed + i, fade);
   }
-  circle(d, element, along(0.15), 0.95 * fade, dir, t * 2.5, fade);
+  circle(d, element, along(0.15), 0.6 * fade, dir, t * 2.5, fade);
   core(d, element, along(0.3), 0.55 * fade, dir, t, fx.seed, fade);
   core(d, element, along(length), 1.1 * fade, dir, t, fx.seed + 1, fade);
 }
@@ -175,7 +178,7 @@ function bow(d: Draw, fx: Look, t: number) {
   d.point(limb(1), size * 0.05);
   d.stroke(c.hot, c.core, c.edge, 0.4, fade);
 
-  for (const k of [-1, 1]) core(d, element, limb(k), size * 0.26, axis, t, fx.seed + k, fade);
+  for (const k of BOW_TIPS) core(d, element, limb(k), size * 0.26, axis, t, fx.seed + k, fade);
   const tip = copy(nock).addScaledVector(dir, size * 1.55);
   arrow(d, element, tip, dir, size * 1.55, 0.085 * fx.scale, t, fx.seed, fade);
   core(d, element, tip, size * (0.18 + 0.42 * charge), dir, t, fx.seed, fade);
