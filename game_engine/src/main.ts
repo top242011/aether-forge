@@ -3,6 +3,9 @@ import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer 
 import type { GameContext, GameEvents } from './config/contracts';
 import { createInput } from './input/input';
 import './style.css';
+import { createPost, createVfxSystem } from './vfx';
+import { createDemo } from './vfx/demo';
+import { createGallery, galleryElement } from './vfx/gallery';
 import { createWorldSystem } from './world';
 import { DestructionDeltaStore, type DeltaStorage } from './world/delta';
 import { createPlayer } from './world/player';
@@ -22,9 +25,13 @@ renderer.shadowMap.type = PCFShadowMap;
 const scene = new Scene();
 const camera = new PerspectiveCamera(60, 1, 0.1, 200);
 
+const post = createPost(renderer, scene, camera);
+
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const pixelRatio = Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
+  post.resize(innerWidth, innerHeight, pixelRatio);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
@@ -50,20 +57,17 @@ const home = terrain.findSpawn();
 const spawn = { x: number('x', home.x), z: number('z', home.z) };
 
 const events = new EventDispatcher<GameEvents>();
-const input = createInput(canvas, {
-  cast(charge) {
-    const position = player.aim();
-    if (!position) return;
-    events.dispatchEvent({
-      type: 'terrain:impact', position, radius: 3 + 2 * charge, depth: 1.4 + 1.4 * charge, element: input.state.element,
-    });
-  },
-}, number('yaw', 0), number('pitch', 0.22));
+const input = createInput(canvas, { cast: (charge) => demo.cast(charge) }, number('yaw', 0), number('pitch', 0.22));
 
-const ctx: GameContext = { scene, camera, physics, events, world: terrain, input: input.state };
+const base = { scene, camera, physics, events, world: terrain, input: input.state };
+const vfx = createVfxSystem(base);
+const ctx: GameContext = { ...base, vfx };
 const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
+const demo = createDemo(ctx, canvas, player.view);
+const element = galleryElement(location.search);
+const gallery = element ? createGallery(ctx, element, spawn) : null;
 
 const crosshair = document.createElement('div');
 crosshair.id = 'crosshair';
@@ -71,10 +75,10 @@ document.querySelector('#ui')!.append(crosshair);
 
 let last = performance.now();
 let accumulator = 0;
-renderer.setAnimationLoop((now: number) => {
-  const dt = Math.min(Math.max(0, (now - last) / 1000), MAX_STEPS * STEP);
-  last = now;
-  accumulator += dt;
+function frame(dt: number) {
+  // Hit-stop freezes game time; input, camera and rendering carry on.
+  const gameDt = vfx.advance(dt);
+  accumulator += gameDt;
   for (let i = 0; i < MAX_STEPS && accumulator >= STEP; i++) {
     player.step(STEP);
     physics.step();
@@ -85,9 +89,19 @@ renderer.setAnimationLoop((now: number) => {
   world.alpha = accumulator / STEP;
   player.render(world.alpha, dt);
   world.focus.copy(player.view);
+  demo.update(gameDt);
+  gallery?.update(gameDt);
   world.update(dt);
-  renderer.render(scene, camera);
+  vfx.update(gameDt);
+  post.render(vfx.shakeOffset);
+}
+renderer.setAnimationLoop((now: number) => {
+  const dt = Math.min(Math.max(0, (now - last) / 1000), MAX_STEPS * STEP);
+  last = now;
+  frame(dt);
 });
 
 // Read by the headless capture and verification script in development only.
-if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input } });
+if (import.meta.env.DEV) {
+  Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, vfx, post, demo, frame } });
+}
