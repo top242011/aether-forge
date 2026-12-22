@@ -9,8 +9,8 @@ import { PALETTE, type Palette } from './palette';
 export const TAU = Math.PI * 2;
 export const UP = new Vector3(0, 1, 0);
 
-/** Scratch vectors, reused in turn. Valid until 96 more have been taken. */
-const scratch = Array.from({ length: 96 }, () => new Vector3());
+/** Scratch vectors, reused in turn. One effect takes far fewer than the ring holds. */
+const scratch = Array.from({ length: 4096 }, () => new Vector3());
 let next = 0;
 export const tmp = (x = 0, y = 0, z = 0) => scratch[(next = (next + 1) % scratch.length)].set(x, y, z);
 export const copy = (v: Vector3) => scratch[(next = (next + 1) % scratch.length)].copy(v);
@@ -71,7 +71,7 @@ export function bolt(d: Draw, a: Vector3, b: Vector3, width: number, pal: Palett
       .addScaledVector(v, (hash(strike + i * 9.7) - 0.5) * jag * 2);
     d.point(p, width * (1 - 0.6 * k));
   }
-  d.stroke(pal.hot, pal.primary, pal.edge, 0.32, fade);
+  d.stroke(pal.hot, pal.primary, pal.edge, 0.22, fade);
 }
 
 /** One particle of an element, moving along `dir`. */

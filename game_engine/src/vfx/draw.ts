@@ -128,7 +128,7 @@ const BARRIER = `${HEAD}
     if (d < 0.11) { color = vC; alpha = 0.85; }
     if (d < 0.045) { color = ripple > 0.5 ? vA : vB; alpha = 1.0; }
     if (border < 0.09) { color = vC; alpha = 1.0; }
-    if (border < 0.055) { color = vA; }
+    if (border < 0.055) { color = vB; }
     gl_FragColor = vec4(color, alpha * vP.y);
     ${TAIL}
   }`;
