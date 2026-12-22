@@ -3,6 +3,8 @@
 An infinite, destructible, cel-shaded magic action-RPG in WebGL, played with mouse and keyboard or by casting with
 your arms through a webcam.
 
+Play it at <https://top242011.github.io/aether-forge/>, or run it locally:
+
 ```sh
 cd game_engine
 npm install
