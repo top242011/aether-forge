@@ -182,7 +182,7 @@ class Engine:
             bow, draw = arms.get(side), arms.get(OTHER[side])
             if not (bow and draw and extended[side]):
                 continue
-            face = self._check("draw hand to face", math.dist(draw.wrist, nose), "<", cfg.BOW_FACE_DIST)
+            face = self._check(f"{OTHER[side]} draw hand to face", math.dist(draw.wrist, nose), "<", cfg.BOW_FACE_DIST)
             drawing = face and draw.straight < cfg.STRAIGHT_ARM
             moved_back = 0.0
             if self.pose == "BOW_DRAWING":
@@ -304,7 +304,7 @@ class Engine:
             "t_ms": int(t_ms),
             "tracking": self.tracking,
             "spell_pose": self.pose,
-            "charge": round(self.charge, 3),
+            "charge": round(self.charge, 3) if self.pose != "IDLE" else 0.0,
             "aim_dir": rounded(self.aim),
             "hand_pos": {side: rounded(body[w]) if w in body else None for side, (_, _, w) in ARMS.items()},
             "element": None,

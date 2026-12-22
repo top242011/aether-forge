@@ -1,3 +1,4 @@
+import itertools
 import math
 from dataclasses import replace
 
@@ -31,6 +32,7 @@ def test_bow(hand, release):
     assert cast["charge"] == pytest.approx(charge, abs=0.1)
     assert cast["aim_dir"] == pytest.approx(aim, abs=0.05)
     assert run.poses == ["IDLE", "BOW_DRAWING", "BOW_RELEASE", "IDLE"]  # no beam from the bow arm
+    assert all(m["charge"] == 0 for m in run.messages if m["spell_pose"] == "IDLE")
 
 
 def test_charge_follows_the_draw_distance():
@@ -105,7 +107,7 @@ IDLE_POSTURES = {
     "crossed arms": Person(side(0.35, -0.5, -0.3), side(-0.35, -0.45, -0.35)),
     "crossed, palms out": Person(side(0.4, -0.3, -0.6), side(-0.4, -0.3, -0.6)),
     "drinking": replace(REST, right=side(0.1, 0.45, -0.45, openness=FIST)),
-    "drinking, two hands": Person(side(-0.15, 0.4, -0.45), side(0.15, 0.4, -0.45)),
+    "drinking, two hands": Person(side(-0.15, 0.4, -0.45, facing=False), side(0.15, 0.4, -0.45, facing=False)),
     "phone to ear": replace(REST, left=side(-0.35, 0.6, 0.0)),
     "chin on hand": replace(REST, right=side(0.05, 0.3, -0.4, openness=FIST)),
     "typing": Person(side(-0.4, -0.8, -0.7, facing=False), side(0.4, -0.8, -0.7, facing=False)),
@@ -122,6 +124,14 @@ def test_idle_movements_do_not_cast(posture):
         run.hold(REST).move(posture, 8).hold(posture, 30).move(REST, 8)
     assert run.casts == []
     assert set(run.poses) == {"IDLE"}
+
+
+@pytest.mark.parametrize("frames_taken", [3, 6, 12])
+def test_moving_between_idle_postures_does_not_cast(frames_taken):
+    postures = {**IDLE_POSTURES, "rest": REST}
+    for (a, start), (b, end) in itertools.permutations(postures.items(), 2):
+        run = Run().hold(start, 20).move(end, frames_taken).hold(end, 20)
+        assert run.casts == [], f"{a} -> {b}"
 
 
 def test_waving_does_not_cast():

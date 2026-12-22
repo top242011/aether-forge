@@ -17,8 +17,9 @@ def draw(image, frame, message, values, fps):
         return int(width - point[0] * height), int(point[1] * height)
 
     def text(line, row, color=WHITE):
-        for col, thickness in ((SHADOW, 3), (color, 1)):
-            cv2.putText(canvas, line, (10, 20 + row * 18), cv2.FONT_HERSHEY_SIMPLEX, 0.45, col, thickness, cv2.LINE_AA)
+        for shift, col in ((1, SHADOW), (0, color)):
+            origin = (10 + shift, 20 + row * 18 + shift)
+            cv2.putText(canvas, line, origin, cv2.FONT_HERSHEY_SIMPLEX, 0.45, col, 1, cv2.LINE_AA)
 
     if frame.image:
         for a, b in BONES:

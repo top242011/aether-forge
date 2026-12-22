@@ -20,7 +20,7 @@ BETA = 0.5  # higher is less lag when moving fast
 D_CUTOFF = 1.0  # Hz
 
 # Hand shape: mean(wrist->tip) / mean(wrist->knuckle). About 1.9 open, 0.9 fist
-OPEN_HAND = 1.55
+OPEN_HAND = 1.50
 CLOSED_HAND = 1.30
 PALM_FORWARD = 0.4  # how much of the palm normal must point at the webcam (0..1)
 
