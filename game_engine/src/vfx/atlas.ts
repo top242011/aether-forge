@@ -8,13 +8,13 @@ const CELL = 384;
 const TAU = Math.PI * 2;
 
 // The canvas holds masks, not colours: red = element line, green = hot highlight, black = dark edge.
-// The shader colours them from elements.ts.
+// The shader colours them from elements.ts; blue only keeps the outline mask off pure black and is ignored.
 const STAR: Record<ElementId, [points: number, skip: number]> = {
   earth: [8, 2], water: [6, 2], wind: [9, 3], fire: [5, 2], ice: [12, 4], lightning: [8, 3], gravity: [7, 3],
 };
 
 function ink(c: CanvasRenderingContext2D, width: number, path: () => void) {
-  for (const [color, w] of [['rgb(0,0,0)', width + 11], ['rgb(255,0,0)', width], ['rgb(255,255,0)', width * 0.3]] as const) {
+  for (const [color, w] of [['rgb(0,0,64)', width + 11], ['rgb(255,0,0)', width], ['rgb(255,255,0)', width * 0.3]] as const) {
     c.strokeStyle = color;
     c.lineWidth = w;
     c.beginPath();

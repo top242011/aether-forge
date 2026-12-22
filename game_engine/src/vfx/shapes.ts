@@ -35,11 +35,15 @@ export function nearer(d: Draw, p: Vector3, by: number): Vector3 {
   return v.multiplyScalar(by).add(p);
 }
 
-/** Two unit vectors spanning the plane with this normal. */
+const span: [Vector3, Vector3] = [new Vector3(), new Vector3()];
+
+/** Two unit vectors spanning the plane with this normal. Destructure the result at once. */
 export function plane(normal: Vector3): [Vector3, Vector3] {
   const u = tmp().crossVectors(normal, Math.abs(normal.y) > 0.9 ? tmp(1, 0, 0) : UP).normalize();
   const v = tmp().crossVectors(normal, u).normalize();
-  return [u, v];
+  span[0] = u;
+  span[1] = v;
+  return span;
 }
 
 export function ribbonRing(

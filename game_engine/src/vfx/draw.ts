@@ -8,7 +8,7 @@ import {
 import { LAYERS } from '../config/contracts';
 import { ATLAS_COLUMNS, createCircleAtlas } from './atlas';
 
-export const SHAPE = { disc: 0, flame: 1, crescent: 2, ring: 3, star: 4, drop: 5, swirl: 6 } as const;
+export const SHAPE = { flame: 0, crescent: 1, ring: 2, star: 3, drop: 4 } as const;
 export type Shape = (typeof SHAPE)[keyof typeof SHAPE];
 export type Solid = 'puff' | 'shard' | 'rock';
 
@@ -70,21 +70,15 @@ const SPRITE = `${HEAD}
     float r = length(p), seed = vP.z;
     float e, edge = 0.13, core = 0.42;
     int shape = int(vP.x + 0.5);
-    if (shape == 0) e = r - 1.0;
-    else if (shape == 1 || shape == 5) {
-      float sway = shape == 1 ? sin(p.y * 4.0 - uTime * 11.0 + seed * 9.0) * 0.16 * (p.y + 1.0) : 0.0;
+    if (shape == 0 || shape == 4) {
+      float sway = shape == 0 ? sin(p.y * 4.0 - uTime * 11.0 + seed * 9.0) * 0.16 * (p.y + 1.0) : 0.0;
       float y = p.y + 0.35;
       float w = y < 0.0 ? sqrt(max(0.0, 0.42 - y * y)) : 0.648 * (1.0 - y / 1.33);
       e = max(abs(p.x + sway) - w, max(p.y - 0.98, -1.0 - p.y));
       core = 0.34; edge = 0.12;
-    } else if (shape == 2) { e = max(r - 1.0, 0.82 - length(p - vec2(0.0, -0.38))); edge = 0.07; core = 0.17; }
-    else if (shape == 3) { e = abs(r - 0.84) - 0.15; edge = 0.05; core = 0.11; }
-    else if (shape == 4) { e = (sqrt(abs(p.x)) + sqrt(abs(p.y)) - 1.0) * 0.6; edge = 0.07; core = 0.2; }
-    else {
-      float a = atan(p.y, p.x);
-      e = abs(r - 0.74) - (0.07 + 0.17 * (0.5 + 0.5 * sin(3.0 * a - uTime * 9.0 + r * 9.0)));
-      edge = 0.05; core = 0.11;
-    }
+    } else if (shape == 1) { e = max(r - 1.0, 0.82 - length(p - vec2(0.0, -0.38))); edge = 0.07; core = 0.17; }
+    else if (shape == 2) { e = abs(r - 0.84) - 0.15; edge = 0.05; core = 0.11; }
+    else { e = (sqrt(abs(p.x)) + sqrt(abs(p.y)) - 1.0) * 0.6; edge = 0.07; core = 0.2; }
     if (e > 0.0) discard;
     dissolve(vP.y);
     gl_FragColor = vec4(e > -edge ? vC : e > -core ? vB : vA, 1.0);
@@ -204,6 +198,7 @@ class Ribbons {
   private readonly colors = [0, 1, 2].map(() => new BufferAttribute(new Float32Array(RIBBON_POINTS * 6), 3));
   private readonly params = new BufferAttribute(new Float32Array(RIBBON_POINTS * 4), 2);
   private readonly index = new BufferAttribute(new Uint16Array(RIBBON_POINTS * 6), 1);
+  private readonly updated = [this.position, this.side, this.params, this.index, ...this.colors];
   private readonly tangent = new Vector3();
   private readonly across = new Vector3();
   private readonly toCamera = new Vector3();
@@ -287,7 +282,7 @@ class Ribbons {
   end() {
     this.mesh.geometry.setDrawRange(0, this.indices);
     this.mesh.visible = this.indices > 0;
-    for (const a of [this.position, this.side, this.params, this.index, ...this.colors]) a.needsUpdate = true;
+    for (const a of this.updated) a.needsUpdate = true;
   }
 
   dispose() {
