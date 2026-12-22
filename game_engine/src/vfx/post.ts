@@ -70,8 +70,9 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Camera
 
   return {
     resize(width: number, height: number) {
-      target.setSize(width, height);
-      bloom.setSize(width, height);
+      // Half resolution: the result is blurred anyway.
+      target.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+      bloom.setSize(target.width, target.height);
     },
     /** `shake` displaces the camera for this frame only. Without `glow` nothing is drawn twice. */
     render(shake: Vector3, glow: boolean) {
