@@ -25,3 +25,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  vision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: vision_server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: vision_server/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
