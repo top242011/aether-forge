@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+
+body { margin: 0; overflow: hidden; }
+#game { position: fixed; inset: 0; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
