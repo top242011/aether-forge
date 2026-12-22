@@ -37,10 +37,14 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
   };
 
   addEventListener('keydown', (e) => {
-    if (e.code === 'Tab' || e.code === 'Space') e.preventDefault();
-    if (e.code === 'Tab' && !e.repeat) state.forgeOpen = !state.forgeOpen;
+    if (e.code === 'Tab' || (e.code === 'Space' && !state.forgeOpen)) e.preventDefault();
+    if (e.code === 'Tab' && !e.repeat && !e.shiftKey) {
+      state.forgeOpen = !state.forgeOpen;
+      release(); // no charge or walking carries through the Forge
+    }
     const digit = /^Digit([1-7])$/.exec(e.code);
     if (digit) state.element = ELEMENT_KEYS[Number(digit[1]) - 1];
+    if (state.forgeOpen) return; // keys belong to the Forge
     held.add(e.code);
     move();
   }, { signal });
@@ -70,7 +74,7 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
     }
   }, { signal });
   addEventListener('mousemove', (e) => {
-    if (!locked() && !refused) return;
+    if (state.forgeOpen || (!locked() && !refused)) return;
     state.yaw -= e.movementX * SENSITIVITY;
     state.pitch = Math.min(1.2, Math.max(-0.6, state.pitch + e.movementY * SENSITIVITY));
   }, { signal });

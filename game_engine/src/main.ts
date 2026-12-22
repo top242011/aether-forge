@@ -1,10 +1,12 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import type { GameContext, GameEvents } from './config/contracts';
 import { createInput } from './input/input';
+import { aimToWorld, createPoseBridge } from './input/pose';
 import { createDevVfx } from './spells/devVfx';
 import { createSpells } from './spells/spells';
 import './style.css';
+import { createUi, paused } from './ui';
 import { createWorldSystem } from './world';
 import { DestructionDeltaStore, type DeltaStorage } from './world/delta';
 import { createPlayer } from './world/player';
@@ -74,18 +76,37 @@ const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
 const vfx = createDevVfx(scene, events); // stand-in until ctx.vfx exists
-const spells = createSpells(ctx, vfx, { charge: input.charge, dummies: query.get('dummies') === '1' });
+let poseCharge: number | null = null;
+const spells = createSpells(ctx, vfx, {
+  charge: () => input.charge() ?? poseCharge, dummies: query.get('dummies') === '1',
+});
+
+const aim = new Vector3();
+const pose = createPoseBridge({
+  onCast(delivery, aimDir, charge) {
+    if (input.state.forgeOpen) return;
+    // Only the bow has a draw distance; the other gestures cast at full power.
+    spells.castPose(delivery, aimToWorld(aimDir, input.state.yaw, aim), delivery === 'ARROW' ? charge : 1);
+  },
+  onBarrier: (on) => spells.setPoseBarrier(on && !input.state.forgeOpen),
+  onCharge(charge) {
+    poseCharge = input.state.forgeOpen ? null : charge;
+  },
+});
+events.addEventListener('player:died', () => player.moveTo(home.x, home.z));
 
 const crosshair = document.createElement('div');
 crosshair.id = 'crosshair';
 document.querySelector('#ui')!.append(crosshair);
+const ui = createUi(ctx, { describe: spells.describe, testFire: spells.testFire, camActive: () => pose.active });
 
 let last = performance.now();
 let accumulator = 0;
 renderer.setAnimationLoop((now: number) => {
   const dt = Math.min(Math.max(0, (now - last) / 1000), MAX_STEPS * STEP);
   last = now;
-  accumulator += dt;
+  const gameDt = paused.value ? dt * 0.05 : dt;
+  accumulator += gameDt;
   for (let i = 0; i < MAX_STEPS && accumulator >= STEP; i++) {
     player.step(STEP);
     spells.update(STEP);
@@ -99,9 +120,10 @@ renderer.setAnimationLoop((now: number) => {
   world.focus.copy(player.view);
   Object.assign(ctx.player.position, { x: player.view.x, y: player.view.y, z: player.view.z });
   spells.render(world.alpha);
-  vfx.update(dt);
-  world.update(dt);
+  vfx.update(gameDt);
+  world.update(gameDt);
   renderer.render(scene, camera);
+  ui.update(dt);
 });
 
 // Read by the headless capture and verification script in development only.
