@@ -14,26 +14,6 @@ export function setup(options: SpellOptions = {}) {
   const events = new EventDispatcher<GameEvents>();
   const camera = new PerspectiveCamera();
   camera.position.set(0, 1.3, 6);
-  // Asserted, not annotated, so the harness still compiles when GameContext gains `vfx`.
-  const ctx = {
-    scene: new Scene(), camera, physics, events,
-    world: { heightAt: () => 0, biomeAt: () => 'sunlit_meadow' },
-    input: {
-      moveX: 0, moveY: 0, jump: false, yaw: 0, pitch: 0, element: 'fire', barrier: false, forgeOpen: false,
-    },
-    player: {
-      position: { x: 0, y: 0, z: 0 }, hp: 100, maxHp: 100, mana: 100, maxMana: 100, level: 1, xp: 0, xpToNext: 100,
-      damageMultiplier: 1, barrier: 0,
-      modifiers: {
-        SPLIT_3: 3, BOUNCE_2: 3, PIERCE_ARMOR: 3, DELAY_NOVA: 3, HOMING_ARC: 3, GRAVITY_VORTEX: 3,
-        CHAIN_CATALYST: 3, GIGANTIFY: 3,
-      },
-    },
-    forge: { delivery: 'ARROW', modifiers: [null, null, null] },
-    targets: new Set(),
-    boss: null,
-  } as GameContext;
-
   const log = {
     damage: [] as GameEvents['damage:dealt'][],
     impacts: [] as GameEvents['terrain:impact'][],
@@ -63,8 +43,27 @@ export function setup(options: SpellOptions = {}) {
     },
     burst() {},
   };
+  const ctx: GameContext = {
+    scene: new Scene(), camera, physics, events,
+    world: { heightAt: () => 0, biomeAt: () => 'sunlit_meadow' },
+    input: {
+      moveX: 0, moveY: 0, jump: false, yaw: 0, pitch: 0, element: 'fire', barrier: false, forgeOpen: false,
+    },
+    player: {
+      position: { x: 0, y: 0, z: 0 }, hp: 100, maxHp: 100, mana: 100, maxMana: 100, level: 1, xp: 0, xpToNext: 100,
+      damageMultiplier: 1, barrier: 0,
+      modifiers: {
+        SPLIT_3: 3, BOUNCE_2: 3, PIERCE_ARMOR: 3, DELAY_NOVA: 3, HOMING_ARC: 3, GRAVITY_VORTEX: 3,
+        CHAIN_CATALYST: 3, GIGANTIFY: 3,
+      },
+    },
+    forge: { delivery: 'ARROW', modifiers: [null, null, null] },
+    targets: new Set(),
+    boss: null,
+    vfx,
+  };
 
-  const spells = createSpells(ctx, vfx, options);
+  const spells = createSpells(ctx, options);
   let serial = 0;
 
   /** A dummy with its torso at (x, y, z) that records what reaches it. */

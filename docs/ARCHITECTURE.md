@@ -47,9 +47,10 @@ interface ChunkDelta {
 
 ## Rendering
 
-- Toon ramp with 3 bands, rim light, distance fog and `UnrealBloomPass`.
+- Toon ramp with 3 bands, rim light, distance fog. The scene is drawn straight to the screen.
+- Glow is a second, half-resolution pass of the effect meshes alone (`src/vfx/post.ts`), hidden by whatever is on
+  the `occluder` layer. Do not send the whole frame through an HDR composer: it halved the frame rate on an M3.
 - Shadows are tinted (cool in daylight, warm near fire). `#000000` is never used, including fog and outlines.
-- Bloom applies to spell cores and circles. Terrain must stay below the bloom threshold.
 
 ## UI
 
@@ -70,4 +71,4 @@ Mouse and keyboard always work, and webcam input only adds to them.
 | Cast forged spell (hold to charge) | Left mouse |
 | Barrier | Right mouse |
 | Element | `1`–`7` |
-| Spell Forge | `Tab` |
+| Spell Forge | `Tab`, `Esc` also closes it |

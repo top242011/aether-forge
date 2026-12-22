@@ -5,6 +5,12 @@ import type { ElementId } from './elements';
 
 export interface Vec3 { x: number; y: number; z: number }
 
+/**
+ * Extra camera layers for the glow pass. Effects are on `glow`; solid things that hide it are on `occluder`.
+ * Shadow casters are added by themselves, the terrain adds itself.
+ */
+export const LAYERS = { glow: 1, occluder: 2 } as const;
+
 export const WORLD = { chunkSize: 32, activeRadius: 2, chunkSegments: 64 } as const;
 
 export const BIOMES = ['sunlit_meadow', 'ancient_ruins', 'frost_plains'] as const;
@@ -175,6 +181,7 @@ export interface GameContext {
   targets: Set<CombatTarget>;
   /** Written by entities; null when no boss is fighting. */
   boss: BossState | null;
+  vfx: VfxApi;
 }
 
 // Every module exposes a factory `(ctx: GameContext) => GameSystem`; main.ts composes them.

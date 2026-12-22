@@ -3,7 +3,7 @@ import {
   BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, type Material,
   Quaternion, type Scene, Vector3,
 } from 'three';
-import { WORLD } from '../config/contracts';
+import { LAYERS, WORLD } from '../config/contracts';
 import { chunkCoord, chunkId, chunksTouching, type Crater } from './delta';
 import { flowerGeometry, grassMaterial, partGeometries, toonMaterial, tuftGeometry } from './materials';
 import { hashSeed, rng, smoothstep } from './noise';
@@ -199,6 +199,7 @@ export class ChunkManager {
     const mesh = new Mesh(geometry, this.terrainMaterial);
     mesh.position.set(cx * SIZE, 0, cz * SIZE);
     mesh.receiveShadow = true;
+    mesh.layers.enable(LAYERS.occluder);
     const grass = new InstancedMesh(this.tuft, this.grassMat, GRASS_MAX);
     const flowers = new InstancedMesh(this.flower, this.grassMat, FLOWER_MAX);
     for (const m of [grass, flowers]) {

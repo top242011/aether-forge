@@ -1,7 +1,7 @@
 // Casting and fixed-step simulation of every delivery and modifier.
 import { Vector3 } from 'three';
 import type {
-  CombatTarget, DeliveryId, GameContext, GameSystem, PartHit, SpellInfo, SpellSpec, Vec3, VfxApi, VfxHandle,
+  CombatTarget, DeliveryId, GameContext, GameSystem, PartHit, SpellInfo, SpellSpec, Vec3, VfxHandle,
 } from '../config/contracts';
 import { createSweep } from './collide';
 import { createCombat, type Hit } from './combat';
@@ -86,7 +86,8 @@ export interface SpellSystem extends GameSystem {
   readonly counts: { projectiles: number; blasts: number; mines: number; flashes: number; effects: number };
 }
 
-export function createSpells(ctx: GameContext, vfx: VfxApi, options: SpellOptions = {}): SpellSystem {
+export function createSpells(ctx: GameContext, options: SpellOptions = {}): SpellSystem {
+  const { vfx } = ctx;
   const combat = createCombat(ctx);
   const sweep = createSweep(ctx);
   const { player, input } = ctx;
