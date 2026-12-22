@@ -32,6 +32,7 @@ function setup(search = '') {
       damageMultiplier: 1, barrier: 0, modifiers: Object.fromEntries(MODIFIERS.map((m) => [m, 0])) as GameContext['player']['modifiers'],
     },
     forge: { delivery: 'ARROW', modifiers: [null, null, null] }, targets: new Set(), boss: null,
+    vfx: { attach: () => ({ set() {}, setCharge() {}, release() {} }), burst() {} },
   };
   const system = createEntities(ctx, search);
   return { ctx, log, system };

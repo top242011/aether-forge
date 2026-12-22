@@ -4,10 +4,11 @@ import type { GameContext, GameEvents } from './config/contracts';
 import { createEntities } from './entities';
 import { createInput } from './input/input';
 import { aimToWorld, createPoseBridge } from './input/pose';
-import { createDevVfx } from './spells/devVfx';
 import { createSpells } from './spells/spells';
 import './style.css';
 import { createUi, paused } from './ui';
+import { createPost, createVfxSystem } from './vfx';
+import { createGallery, galleryElement } from './vfx/gallery';
 import { createWorldSystem } from './world';
 import { DestructionDeltaStore, type DeltaStorage } from './world/delta';
 import { createPlayer } from './world/player';
@@ -27,9 +28,12 @@ renderer.shadowMap.type = PCFShadowMap;
 const scene = new Scene();
 const camera = new PerspectiveCamera(60, 1, 0.1, 200);
 
+const post = createPost(renderer, scene, camera);
+
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
+  post.resize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
@@ -59,7 +63,7 @@ const input = createInput(canvas, {
   cast: (charge) => void spells.cast(charge),
 }, number('yaw', 0), number('pitch', 0.22));
 
-const ctx: GameContext = {
+const base: Omit<GameContext, 'vfx'> = {
   scene, camera, physics, events, world: terrain, input: input.state,
   player: {
     position: { x: spawn.x, y: terrain.heightAt(spawn.x, spawn.z), z: spawn.z },
@@ -73,13 +77,16 @@ const ctx: GameContext = {
   targets: new Set(),
   boss: null,
 };
+const vfx = createVfxSystem(base);
+const ctx: GameContext = Object.assign(base, { vfx });
 const world = createWorldSystem(ctx, terrain, home);
 world.chunks.flush(spawn.x, spawn.z);
 const entities = createEntities(ctx);
 const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
-const vfx = createDevVfx(scene, events); // stand-in until ctx.vfx exists
+const element = galleryElement(location.search);
+const gallery = element && createGallery(ctx, element, spawn);
 let poseCharge: number | null = null;
-const spells = createSpells(ctx, vfx, {
+const spells = createSpells(ctx, {
   charge: () => input.charge() ?? poseCharge, dummies: query.get('dummies') === '1',
 });
 
@@ -107,7 +114,8 @@ let accumulator = 0;
 renderer.setAnimationLoop((now: number) => {
   const dt = Math.min(Math.max(0, (now - last) / 1000), MAX_STEPS * STEP);
   last = now;
-  const gameDt = paused.value ? dt * 0.05 : dt;
+  // Hit-stop freezes game time and the Forge slows it; input, camera and rendering carry on.
+  const gameDt = vfx.advance(dt) * (paused.value ? 0.05 : 1);
   accumulator += gameDt;
   for (let i = 0; i < MAX_STEPS && accumulator >= STEP; i++) {
     player.step(STEP);
@@ -122,12 +130,13 @@ renderer.setAnimationLoop((now: number) => {
   world.focus.copy(player.view);
   Object.assign(ctx.player.position, { x: player.view.x, y: player.view.y, z: player.view.z });
   spells.render(world.alpha);
-  vfx.update(gameDt);
   world.update(gameDt);
   entities.update(gameDt);
-  renderer.render(scene, camera);
+  gallery?.update(gameDt);
+  vfx.update(gameDt);
+  post.render(vfx.shakeOffset, vfx.manager.active > 0);
   ui.update(dt);
 });
 
 // Read by the headless capture and verification script in development only.
-if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, entities, spells, vfx } });
+if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input, entities, spells, vfx, post } });
