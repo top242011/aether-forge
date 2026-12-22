@@ -191,6 +191,28 @@ describe('streaming', () => {
     expect(physics.colliders.len()).toBe(0);
     expect(scene.children).toHaveLength(0);
   });
+
+  test('a 1 km walk leaves no border mismatch and no leaked chunks or colliders', () => {
+    const { chunks, physics } = setup(1);
+    chunks.flush(0, 16);
+    const side = WORLD.chunkSegments + 1;
+    for (let x = 0; x <= 1000; x += 8) {
+      for (let i = 0; i < 6; i++) chunks.update(x, 16);
+      expect(chunks.chunks.size).toBe(25);
+      for (const chunk of chunks.chunks.values()) {
+        const next = chunks.chunks.get(chunkId(chunk.cx + 1, chunk.cz));
+        if (!next) continue;
+        const a = chunk.mesh.geometry.getAttribute('position');
+        const b = next.mesh.geometry.getAttribute('position');
+        for (let j = 0; j < side; j++) {
+          if (a.getY(j * side + side - 1) !== b.getY(j * side)) throw new Error(`seam at x=${x}`);
+        }
+      }
+    }
+    const expected = [...chunks.chunks.values()]
+      .reduce((n, c) => n + 1 + [...c.propColliders.values()].reduce((m, list) => m + list.length, 0), 0);
+    expect(physics.colliders.len()).toBe(expected);
+  }, 60_000);
 });
 
 describe('play', () => {

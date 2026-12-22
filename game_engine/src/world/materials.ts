@@ -95,9 +95,9 @@ export function tuftGeometry(blades: number): BufferGeometry {
 }
 
 export function flowerGeometry(): BufferGeometry {
-  const g = new ConeGeometry(0.11, 0.07, 6, 1, true);
+  const g = new ConeGeometry(0.065, 0.05, 5, 1, true);
   g.rotateX(Math.PI);
-  g.translate(0, 0.46, 0);
+  g.translate(0, 0.42, 0);
   const count = g.getAttribute('position').count;
   g.setAttribute('color', new BufferAttribute(new Float32Array(count * 3).fill(1), 3));
   const up = g.getAttribute('normal');

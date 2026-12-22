@@ -6,6 +6,8 @@ import { hashSeed, rng, smoothstep } from './noise';
 export const CELL = WORLD.chunkSize / WORLD.chunkSegments;
 export const MAX_CRATER_DEPTH = 6;
 
+const SURROUNDINGS = [[0, 0], [28, 0], [-28, 0], [0, 28], [0, -28], [0, -56]];
+
 export interface BiomeWeights { meadow: number; ruins: number; frost: number }
 
 export function craterDepth(x: number, z: number, craters: readonly Crater[] | undefined): number {
@@ -88,7 +90,8 @@ export class Terrain implements WorldQuery {
         const a = (i / steps) * Math.PI * 2;
         const x = Math.round(Math.cos(a) * r) + 0.25;
         const z = Math.round(Math.sin(a) * r) + 0.25;
-        if (this.weights(x, z, this.scratch).meadow > 0.99) return { x, z };
+        // Meadow all around, so the first view is not a biome border.
+        if (SURROUNDINGS.every(([dx, dz]) => this.weights(x + dx, z + dz, this.scratch).meadow > 0.99)) return { x, z };
       }
     }
     return { x: 0.25, z: 0.25 };

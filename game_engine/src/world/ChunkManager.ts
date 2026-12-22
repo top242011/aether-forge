@@ -262,7 +262,11 @@ export class ChunkManager {
         normal.setXYZ(v, nx * inv, 2 * CELL * inv, nz * inv);
         c.fromArray(tint, v * 3);
         const depth = base[k] - heights[k];
-        if (depth > 0) c.lerp(GROUND.dirt, smoothstep(0.04, 0.5, depth)).lerp(GROUND.dirtDeep, smoothstep(1, 3, depth));
+        if (depth > 0) {
+          // Deeper soil is darker and the walls are shaded, so a crater reads as a hollow.
+          c.lerp(GROUND.dirt, smoothstep(0.04, 0.5, depth)).lerp(GROUND.dirtDeep, smoothstep(0.5, 2.4, depth));
+          c.multiplyScalar(1 - 0.3 * smoothstep(0.02, 0.22, 1 - 2 * CELL * inv));
+        }
         color.setXYZ(v, c.r, c.g, c.b);
       }
     }

@@ -1,5 +1,5 @@
 import {
-  BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, Mesh,
+  BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, DirectionalLight, Fog, HemisphereLight, Mesh,
   Points, PointsMaterial, type Scene, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 import { FOG, windTime } from './materials';
@@ -87,7 +87,14 @@ export function createSky(scene: Scene) {
   for (let i = 0; i < FLAKES * 3; i++) flakes[i] = rand() * SNOW_BOX;
   const snowGeometry = new BufferGeometry();
   snowGeometry.setAttribute('position', new BufferAttribute(new Float32Array(FLAKES * 3), 3));
-  const snowMaterial = new PointsMaterial({ color: '#FFFFFF', size: 0.09, transparent: true, depthWrite: false });
+  // Round flakes instead of square points.
+  const dot = new Uint8Array(16 * 16 * 4).fill(255);
+  for (let i = 0; i < 256; i++) dot[i * 4 + 1] = Math.hypot((i % 16) - 7.5, Math.floor(i / 16) - 7.5) < 7 ? 255 : 0;
+  const flakeShape = new DataTexture(dot, 16, 16);
+  flakeShape.needsUpdate = true;
+  const snowMaterial = new PointsMaterial({
+    color: '#FFFFFF', size: 0.09, alphaMap: flakeShape, alphaTest: 0.01, transparent: true, depthWrite: false,
+  });
   const snow = new Points(snowGeometry, snowMaterial);
   snow.frustumCulled = false;
   scene.add(snow);
@@ -124,6 +131,7 @@ export function createSky(scene: Scene) {
       sky.material.dispose();
       snowGeometry.dispose();
       snowMaterial.dispose();
+      flakeShape.dispose();
     },
   };
 }

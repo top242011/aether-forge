@@ -70,14 +70,16 @@ export function createPlayer(
   const forward = new Vector3();
   const target = new Vector3();
   const movement = { x: 0, y: 0, z: 0 };
+  const moved = { x: 0, y: 0, z: 0 };
+  const back = new Vector3();
   const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
   let velocityY = 0;
   let grounded = false;
   let facing = controls.yaw;
 
   const cast = (origin: Vec3, direction: Vec3, reach: number) => {
-    Object.assign(ray.origin, { x: origin.x, y: origin.y, z: origin.z });
-    Object.assign(ray.dir, { x: direction.x, y: direction.y, z: direction.z });
+    ray.origin.x = origin.x; ray.origin.y = origin.y; ray.origin.z = origin.z;
+    ray.dir.x = direction.x; ray.dir.y = direction.y; ray.dir.z = direction.z;
     return physics.castRay(ray, reach, true, undefined, SOLID_ONLY, undefined, body);
   };
 
@@ -111,7 +113,7 @@ export function createPlayer(
       movement.y = velocityY * dt;
       movement.z = vz * dt;
       controller.computeColliderMovement(collider, movement, undefined, SOLID_ONLY);
-      const moved = controller.computedMovement();
+      controller.computedMovement(moved);
       grounded = controller.computedGrounded();
       position.x += moved.x;
       position.y += moved.y;
@@ -139,7 +141,7 @@ export function createPlayer(
       forward.set(-Math.sin(controls.yaw) * flat, -Math.sin(controls.pitch), -Math.cos(controls.yaw) * flat);
       // Over the right shoulder, so the crosshair is not on the character.
       target.set(view.x + Math.cos(controls.yaw) * 0.8, view.y + 2.1, view.z - Math.sin(controls.yaw) * 0.8);
-      const back = { x: -forward.x, y: -forward.y, z: -forward.z };
+      back.copy(forward).negate();
       const blocked = cast(target, back, CAMERA_DISTANCE);
       const distance = blocked ? Math.max(1.2, blocked.timeOfImpact - 0.25) : CAMERA_DISTANCE;
       camera.position.copy(target).addScaledVector(forward, -distance);
@@ -152,7 +154,7 @@ export function createPlayer(
       camera.getWorldDirection(forward);
       const hit = cast(camera.position, forward, 60);
       if (!hit) return null;
-      return target.copy(camera.position).addScaledVector(forward, hit.timeOfImpact).clone();
+      return camera.position.clone().addScaledVector(forward, hit.timeOfImpact);
     },
 
     dispose() {

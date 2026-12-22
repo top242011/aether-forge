@@ -37,7 +37,7 @@ type Add = (
 
 const pick = (rand: Rand, list: readonly string[]) => list[Math.floor(rand() * list.length)];
 const STONE = ['#D9CBB0', '#CDBFA6', '#E3D6BC', '#BFB49E'];
-const MOSS = ['#9DB87A', '#AFC489'];
+const MOSS = ['#BCC596', '#C4C9A2'];
 
 function tree(rand: Rand, add: Add) {
   const h = 2.6 + rand() * 1.6;
