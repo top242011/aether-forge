@@ -1,14 +1,25 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import type { GameContext, GameEvents } from './config/contracts';
+import { createInput } from './input/input';
 import './style.css';
+import { createWorldSystem } from './world';
+import { DestructionDeltaStore, type DeltaStorage } from './world/delta';
+import { createPlayer } from './world/player';
+import { Terrain } from './world/terrain';
+
+const STEP = 1 / 60;
+const MAX_STEPS = 5;
 
 await RAPIER.init();
 const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+physics.timestep = STEP;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new WebGLRenderer({ canvas, antialias: true });
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = PCFShadowMap;
 const scene = new Scene();
-scene.background = new Color('#A9D6EE');
 const camera = new PerspectiveCamera(60, 1, 0.1, 200);
 
 function resize() {
@@ -20,7 +31,63 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-renderer.setAnimationLoop(() => {
-  physics.step();
+// Capture parameters: ?seed=1&x=0&z=0&yaw=0&pitch=0.22
+const query = new URLSearchParams(location.search);
+const number = (key: string, fallback: number) => {
+  const value = Number(query.get(key) ?? NaN);
+  return Number.isFinite(value) ? value : fallback;
+};
+const seed = Math.trunc(number('seed', 1));
+
+let storage: DeltaStorage | null = null;
+try {
+  storage = localStorage;
+} catch {
+  console.warn('Storage is unavailable; destruction will not survive a reload.');
+}
+const terrain = new Terrain(seed, new DestructionDeltaStore(seed, storage));
+const home = terrain.findSpawn();
+const spawn = { x: number('x', home.x), z: number('z', home.z) };
+
+const ctx: GameContext = { scene, camera, physics, events: new EventDispatcher<GameEvents>(), world: terrain };
+
+const input = createInput(canvas, {
+  cast(charge) {
+    const position = player.aim();
+    if (!position) return;
+    ctx.events.dispatchEvent({
+      type: 'terrain:impact', position, radius: 3 + 2 * charge, depth: 1.4 + 1.4 * charge, element: input.state.element,
+    });
+  },
+}, number('yaw', 0), number('pitch', 0.22));
+
+const world = createWorldSystem(ctx, terrain, home);
+world.chunks.flush(spawn.x, spawn.z);
+const player = createPlayer(scene, physics, camera, terrain, input.state, spawn);
+
+const crosshair = document.createElement('div');
+crosshair.id = 'crosshair';
+document.querySelector('#ui')!.append(crosshair);
+
+let last = performance.now();
+let accumulator = 0;
+renderer.setAnimationLoop((now: number) => {
+  const dt = Math.min(Math.max(0, (now - last) / 1000), MAX_STEPS * STEP);
+  last = now;
+  accumulator += dt;
+  for (let i = 0; i < MAX_STEPS && accumulator >= STEP; i++) {
+    player.step(STEP);
+    physics.step();
+    world.debris.step(STEP);
+    accumulator -= STEP;
+  }
+  accumulator %= STEP;
+  world.alpha = accumulator / STEP;
+  player.render(world.alpha, dt);
+  world.focus.copy(player.view);
+  world.update(dt);
   renderer.render(scene, camera);
 });
+
+// Read by the headless capture and verification script in development only.
+if (import.meta.env.DEV) Object.assign(window, { aether: { renderer, ctx, world, player, terrain, input } });

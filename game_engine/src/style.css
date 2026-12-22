@@ -3,3 +3,7 @@
 body { margin: 0; overflow: hidden; }
 #game { position: fixed; inset: 0; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
+#crosshair {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px;
+  border: 2px solid #F8F5EE; border-radius: 50%; box-shadow: 0 0 4px rgba(24, 30, 44, 0.55);
+}
