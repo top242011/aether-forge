@@ -4,6 +4,7 @@ import type { GameContext, GameEvents } from './config/contracts';
 import { createEntities } from './entities';
 import { createInput } from './input/input';
 import './style.css';
+import { createUi, paused } from './ui';
 import { createWorldSystem } from './world';
 import { DestructionDeltaStore, type DeltaStorage } from './world/delta';
 import { createPlayer } from './world/player';
@@ -83,13 +84,17 @@ const player = createPlayer(scene, physics, camera, terrain, input.state, spawn)
 const crosshair = document.createElement('div');
 crosshair.id = 'crosshair';
 document.querySelector('#ui')!.append(crosshair);
+// Stub until the spells module provides describe and testFire.
+const ui = createUi(ctx, { testFire() {}, camActive: () => false, describe: ({ element, delivery, modifiers }) => ({
+  name: `${element} ${delivery.toLowerCase()}`, damage: 20, manaCost: 10 + 5 * modifiers.filter(Boolean).length, reactionHints: [] }) });
 
 let last = performance.now();
 let accumulator = 0;
 renderer.setAnimationLoop((now: number) => {
   const dt = Math.min(Math.max(0, (now - last) / 1000), MAX_STEPS * STEP);
   last = now;
-  accumulator += dt;
+  const gameDt = paused.value ? dt * 0.05 : dt;
+  accumulator += gameDt;
   for (let i = 0; i < MAX_STEPS && accumulator >= STEP; i++) {
     player.step(STEP);
     physics.step();
@@ -101,9 +106,10 @@ renderer.setAnimationLoop((now: number) => {
   player.render(world.alpha, dt);
   world.focus.copy(player.view);
   Object.assign(ctx.player.position, { x: player.view.x, y: player.view.y, z: player.view.z });
-  world.update(dt);
-  entities.update(dt);
+  world.update(gameDt);
+  entities.update(gameDt);
   renderer.render(scene, camera);
+  ui.update(dt);
 });
 
 // Read by the headless capture and verification script in development only.

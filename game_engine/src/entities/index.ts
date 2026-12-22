@@ -50,7 +50,7 @@ export function createEntities(ctx: GameContext, search = typeof location === 'u
   if (query.get('debugHits') === '1') {
     const direction = new Vector3();
     addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || ctx.input.forgeOpen) return;
       ctx.camera.getWorldDirection(direction);
       let target: Monster | null = null;
       let distance = 60;
