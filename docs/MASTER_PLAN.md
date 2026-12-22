@@ -45,4 +45,4 @@ Scene: 5×5 chunks, 15 active monsters, 1080p, on the owner's Mac.
 | Cloud sessions have no webcam | Agent A tests with recorded landmarks, then the owner calibrates locally once |
 | Rebuilding a chunk collider on every crater can cause a hitch | Coalesce to one rebuild per chunk per frame, and measure it in Phase 1 |
 | Rapier is embedded as WASM, so the bundle is about 1.8 MB gzipped | Accept for now, split the bundle in Phase 7 if load time matters |
-| Lightning `#B565FF` and gravity `#6D3B9E` are both purple | Phase 2 separates them by shape and motion. If that fails, use the alternative `#FFD60A` for lightning |
+| Lightning `#B565FF` and gravity `#6D3B9E` are both purple | Decided in Phase 2: they looked alike in play, so lightning is `#FFD60A` |
