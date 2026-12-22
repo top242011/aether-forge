@@ -8,6 +8,8 @@ const CHARGE_SECONDS = 1.2;
 export interface InputHandlers {
   /** Left button released; charge is 0..1. */
   cast(charge: number): void;
+  /** C pressed. */
+  camera?(): void;
 }
 
 /** Mouse and keyboard bindings from docs/ARCHITECTURE.md. */
@@ -45,6 +47,7 @@ export function createInput(target: HTMLElement, handlers: InputHandlers, yaw = 
     const digit = /^Digit([1-7])$/.exec(e.code);
     if (digit) state.element = ELEMENT_KEYS[Number(digit[1]) - 1];
     if (state.forgeOpen) return; // keys belong to the Forge
+    if (e.code === 'KeyC' && !e.repeat && !e.metaKey && !e.ctrlKey) handlers.camera?.();
     held.add(e.code);
     move();
   }, { signal });

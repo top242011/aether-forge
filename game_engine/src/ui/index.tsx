@@ -1,7 +1,9 @@
 import { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { GameContext, GameEvents, GameSystem, SpellInfo, SpellSpec } from '../config/contracts';
+import type { Camera } from '../input/camera';
 import { createHudStore } from '../store/store';
+import { CameraBox } from './CameraBox';
 import { createDamageNumbers, DamageNumbers } from './DamageNumbers';
 import { HudOverlay } from './HudOverlay';
 import { drawMinimap } from './minimap';
@@ -17,6 +19,7 @@ export interface UiHooks {
   describe(spec: SpellSpec): SpellInfo;
   testFire(): void;
   camActive(): boolean;
+  webcam: Camera;
 }
 
 export function createUi(ctx: GameContext, hooks: UiHooks): GameSystem {
@@ -77,6 +80,7 @@ export function createUi(ctx: GameContext, hooks: UiHooks): GameSystem {
     <>
       <DamageNumbers numbers={numbers} />
       <HudOverlay store={store} minimap={minimap} />
+      <CameraBox camera={hooks.webcam} />
       <SpellForgeModal store={store} actions={actions} />
     </>,
   );

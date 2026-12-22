@@ -11,5 +11,7 @@ npm install
 npm run dev
 ```
 
-Requires Node 22.12 or newer. For webcam casting, see [vision_server/README.md](vision_server/README.md).
+Requires Node 22.12 or newer. Press C, or the button at the top left, to cast with your arms through the camera.
+Camera frames stay in the page. [vision_server/README.md](vision_server/README.md) describes the older separate
+Python tracker, which still works when the game runs locally.
 See [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) for the plan and current scope.

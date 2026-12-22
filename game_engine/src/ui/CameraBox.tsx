@@ -1,0 +1,31 @@
+import { useStore } from 'zustand';
+import type { SpellPose } from '../config/contracts';
+import type { Camera } from '../input/camera';
+
+const POSE_NAMES: Record<SpellPose, string> = {
+  IDLE: 'Ready', BOW_DRAWING: 'Drawing bow', BOW_RELEASE: 'Arrow', ZOLTRAAK_BEAM: 'Beam',
+  EARTH_SHATTER: 'Shatter', BARRIER_SHIELD: 'Barrier',
+};
+
+export function CameraBox({ camera }: { camera: Camera }) {
+  const { status, error, tracking, pose } = useStore(camera.store);
+  const label = status === 'loading' ? 'Loading' : tracking ? POSE_NAMES[pose] : 'Show both shoulders';
+  return (
+    <section aria-label="Camera" className="absolute top-4 left-4 grid w-56 justify-items-start gap-1.5">
+      {status !== 'off' && (
+        <div className="glass w-full overflow-hidden rounded-xl">
+          <canvas ref={camera.attach} width={448} height={336} className="block aspect-4/3 w-full" role="img" aria-label="Camera view" />
+          <p role="status" className={`title py-1 text-center text-sm ${tracking && pose !== 'IDLE' ? 'casting' : ''}`}>{label}</p>
+        </div>
+      )}
+      <button type="button" className="glass camera pointer-events-auto rounded-full px-3 py-1 text-sm"
+        onClick={(e) => {
+          e.currentTarget.blur(); // or Space would press it instead of jumping
+          camera.toggle();
+        }}>
+        <kbd>C</kbd> {status === 'off' ? 'Open camera' : 'Close camera'}
+      </button>
+      {error && <p role="alert" className="glass rounded-xl px-3 py-1.5 text-sm">{error}</p>}
+    </section>
+  );
+}

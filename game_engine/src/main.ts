@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import type { GameContext, GameEvents } from './config/contracts';
 import { createEntities } from './entities';
+import { createCamera } from './input/camera';
 import { createInput } from './input/input';
 import { aimToWorld, createPoseBridge } from './input/pose';
 import { createSpells } from './spells/spells';
@@ -62,6 +63,7 @@ const spawn = { x: number('x', home.x), z: number('z', home.z) };
 const events = new EventDispatcher<GameEvents>();
 const input = createInput(canvas, {
   cast: (charge) => void spells.cast(charge),
+  camera: () => webcam.toggle(),
 }, number('yaw', 0), number('pitch', 0.22));
 
 const base: Omit<GameContext, 'vfx'> = {
@@ -102,13 +104,15 @@ const pose = createPoseBridge({
   onCharge(charge) {
     poseCharge = input.state.forgeOpen ? null : charge;
   },
-});
+  // The vision server only accepts the game when it runs on the same computer.
+}, { server: ['localhost', '127.0.0.1'].includes(location.hostname) });
+const webcam = createCamera(pose.feed);
 events.addEventListener('player:died', () => player.moveTo(home.x, home.z));
 
 const crosshair = document.createElement('div');
 crosshair.id = 'crosshair';
 document.querySelector('#ui')!.append(crosshair);
-const ui = createUi(ctx, { describe: spells.describe, testFire: spells.testFire, camActive: () => pose.active });
+const ui = createUi(ctx, { describe: spells.describe, testFire: spells.testFire, camActive: () => pose.active, webcam });
 
 post.warmUp();
 let last = performance.now();
