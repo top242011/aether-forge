@@ -94,8 +94,8 @@ function trail(d: Draw, fx: Look, t: number, width: number) {
         const strike = Math.floor(t * 14) * 3.1 + i + fx.seed;
         p.addScaledVector(u, (hash(strike) - 0.5) * width * 3.5).addScaledVector(v, (hash(strike * 1.7) - 0.5) * width * 3.5);
       } else if (strands > 1) {
-        const a = k * 9 - t * 14 + s * Math.PI;
-        p.addScaledVector(u, Math.cos(a) * width * 1.3 * k * 2).addScaledVector(v, Math.sin(a) * width * 1.3 * k * 2);
+        const a = k * 4.5 - t * 14 + s * Math.PI;
+        p.addScaledVector(u, Math.cos(a) * width * 1.2 * k).addScaledVector(v, Math.sin(a) * width * 1.2 * k);
       }
       d.point(p, width * (1 - k));
     }
@@ -124,9 +124,9 @@ function beam(d: Draw, fx: Look, t: number) {
     const p = along(s);
     const wobble = element === 'lightning' ? (hash(Math.floor(t * 14) + i) - 0.5) * 0.45
       : element === 'water' ? Math.sin(s * 2.2 - t * 22) * 0.1 : 0;
-    d.point(p.addScaledVector(u, wobble), width * Math.min(1, 0.25 + s * 0.5) * (1 + 0.12 * Math.sin(s * 3 - t * 26)));
+    d.point(p.addScaledVector(u, wobble), width * Math.min(1, 0.25 + s * 0.5) * (1 + Math.min(s, 30) * 0.04 + 0.12 * Math.sin(s * 3 - t * 26)));
   }
-  d.stroke(c.hot, c.primary, c.edge, 0.4, 1);
+  d.stroke(c.hot, c.primary, c.edge, 0.26, 1);
 
   // Spiral ribbons.
   const points = 64;
@@ -192,9 +192,10 @@ function mine(d: Draw, fx: Look, t: number, ground: Ground) {
   const size = fx.scale * easeOut(fx.age / 0.3) * fx.fade;
   const normal = tmp(ground(x - 0.4, z) - ground(x + 0.4, z), 0.8, ground(x, z - 0.4) - ground(x, z + 0.4)).normalize();
   const floor = tmp(x, ground(x, z), z);
-  circle(d, fx.element, copy(floor).addScaledVector(normal, 0.16), 1.05 * size, normal, t, fx.fade);
-  const hover = copy(floor).addScaledVector(UP, 0.65 + Math.sin(t * 3 + fx.seed) * 0.1);
-  core(d, fx.element, hover, 0.6 * size, UP, t, fx.seed, fx.fade);
+  // Hover at grass-tip height, or the rune would be hidden in the meadow.
+  circle(d, fx.element, copy(floor).addScaledVector(normal, 0.55), 1.15 * size, normal, t, fx.fade);
+  const hover = copy(floor).addScaledVector(UP, 1.25 + Math.sin(t * 3 + fx.seed) * 0.1);
+  core(d, fx.element, hover, 0.7 * size, UP, t, fx.seed, fx.fade);
   const k = (t * 0.9 + fx.seed) % 1;
   groundRing(d, ground, floor, size * (0.3 + 1.1 * k), 0.14 * (1 - k), PALETTE[fx.element], fx.fade);
 }
@@ -313,7 +314,7 @@ export function burst(d: Draw, kind: BurstKind, fx: Look, t: number, ground: Gro
       const r = radius * (0.25 + 0.75 * Math.sqrt((i + 0.5) / 18)) * (0.55 + 0.45 * out);
       const x = centre.x + Math.cos(a) * r;
       const z = centre.z + Math.sin(a) * r;
-      const height = radius * (0.3 + 0.35 * hash(fx.seed + i)) * rise;
+      const height = radius * (0.5 + 0.5 * hash(fx.seed + i)) * rise;
       const foot = tmp(x, ground(x, z), z);
       const lean = tmp(Math.cos(a) * 0.35, 1, Math.sin(a) * 0.35);
       const mid = copy(foot).addScaledVector(UP, height * 0.45);
@@ -325,7 +326,7 @@ export function burst(d: Draw, kind: BurstKind, fx: Look, t: number, ground: Gro
         mote(d, element, copy(foot).addScaledVector(UP, height * (0.4 + k)).lerp(centre, out * 0.5), height * 0.7, lean, t, i, fade);
       } else if (element === 'fire') {
         d.streak(SHAPE.flame, mid, height * 0.3, height * 0.6, UP, c.core, c.primary, c.edge, fade, i);
-      } else mote(d, element, mid.addScaledVector(UP, height * k), height * 0.9, copy(lean).negate(), t, i, fade);
+      } else mote(d, element, mid.addScaledVector(UP, height * k), height * 0.55, copy(lean).negate(), t, i, fade);
     }
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU + fx.seed;
@@ -338,7 +339,7 @@ export function burst(d: Draw, kind: BurstKind, fx: Look, t: number, ground: Gro
     for (let i = 0; i < 3; i++) {
       const height = (i - 0.6) * radius * 0.28;
       const r = radius * out * (i === 1 ? 1 : 0.8);
-      ribbonRing(d, above(copy(centre).add(tmp(0, height, 0)), 0.2), UP, r, 0.24 * (1 - k), c);
+      ribbonRing(d, above(copy(centre).add(tmp(0, height, 0)), 0.2), UP, r, 0.45 * (1 - k), c);
     }
     for (let i = 0; i < 26; i++) {
       const dir = spread(i, fx.seed, -0.2);

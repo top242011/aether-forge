@@ -4,7 +4,7 @@ export const ELEMENTS = {
   wind: { core: '#F2FFF8', primary: '#7ED6A8', edge: '#316B5A', circle: '#B2F7D4' },
   fire: { core: '#FFF7C2', primary: '#FF7A29', edge: '#9E2A2B', circle: '#FFB347' },
   ice: { core: '#F5FCFF', primary: '#80D8FF', edge: '#3B6E8C', circle: '#BFEFFF' },
-  lightning: { core: '#FFFFF0', primary: '#B565FF', edge: '#3C1E6E', circle: '#E0AAFF' },
+  lightning: { core: '#FFFFF0', primary: '#FFD60A', edge: '#3C1E6E', circle: '#FFE45C' },
   gravity: { core: '#FFE5EC', primary: '#6D3B9E', edge: '#1E1633', circle: '#A663CC' },
 } as const;
 

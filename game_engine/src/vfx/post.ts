@@ -24,7 +24,7 @@ export function createPost(renderer: WebGLRenderer, scene: Scene, camera: Camera
   const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   const scenePass = new RenderPass(scene, camera);
-  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.5, 0.25, BLOOM_THRESHOLD);
+  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.25, 0.2, BLOOM_THRESHOLD);
   // Threshold on the brightest channel, not luminance, so violet and blue cores bloom like yellow ones.
   bloom.materialHighPassFilter.fragmentShader = `
     uniform sampler2D tDiffuse;

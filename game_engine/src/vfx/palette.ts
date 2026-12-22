@@ -3,7 +3,7 @@ import { ELEMENTS, type ElementId } from '../config/elements';
 
 /** Linear brightness a channel must pass to bloom. Lit snow peaks near 1.4, so scenery stays below. */
 export const BLOOM_THRESHOLD = 1.6;
-const HOT = 2.6;
+const HOT = 2.3;
 
 export interface Palette {
   core: Color;
@@ -16,7 +16,7 @@ export interface Palette {
 
 function palette(id: ElementId): Palette {
   const { core, primary, edge, circle } = ELEMENTS[id];
-  const hot = new Color(primary).lerp(new Color(core), 0.7);
+  const hot = new Color(primary).lerp(new Color(core), 0.55);
   hot.multiplyScalar(HOT / Math.max(hot.r, hot.g, hot.b));
   return { core: new Color(core), primary: new Color(primary), edge: new Color(edge), circle: new Color(circle), hot };
 }

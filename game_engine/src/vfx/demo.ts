@@ -8,6 +8,9 @@ import type { ElementId } from '../config/elements';
 
 const CHARGE_SECONDS = 1.2;
 const ARROW_SPEED = 38;
+const ARROW_SCALE = 1.5;
+const CIRCLE_AHEAD = 2.4;
+const CIRCLE_SCALE = 0.62;
 const RANGE = 60;
 /** Query groups that ignore debris (membership 0x0002). */
 const SOLID_ONLY = (0xffff << 16) | 0xfffd;
@@ -44,7 +47,7 @@ export function createDemo(ctx: GameContext, canvas: HTMLElement, view: Vector3)
     const { yaw } = ctx.input;
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
-    origin.set(view.x - cos * 1.15 - sin * 1.1, view.y + 1.7, view.z + sin * 1.15 - cos * 1.1);
+    origin.set(view.x - cos * 1.7 - sin * 1.1, view.y + 1.9, view.z + sin * 1.7 - cos * 1.1);
     ctx.camera.getWorldDirection(target);
     const distance = cast(ctx.camera.position, target, RANGE) ?? RANGE;
     target.multiplyScalar(distance).add(ctx.camera.position);
@@ -70,9 +73,10 @@ export function createDemo(ctx: GameContext, canvas: HTMLElement, view: Vector3)
     if (e.button !== 0 || charging) return;
     aim();
     const { element } = ctx.input;
+    at.copy(origin).addScaledVector(direction, CIRCLE_AHEAD);
     charging = {
       element,
-      circle: ctx.vfx.attach('circle', element, origin, direction, 0.8),
+      circle: ctx.vfx.attach('circle', element, at, direction, CIRCLE_SCALE),
       bow: ctx.vfx.attach('bow', element, origin, direction, 1),
       seconds: 0,
     };
@@ -95,7 +99,7 @@ export function createDemo(ctx: GameContext, canvas: HTMLElement, view: Vector3)
         if (hit !== null) strike(element, at.copy(origin).addScaledVector(direction, hit), 3.2, 1.8, 0.8);
       } else {
         shots.push({
-          handle: ctx.vfx.attach('arrow', element, origin, direction, 1),
+          handle: ctx.vfx.attach('arrow', element, origin, direction, ARROW_SCALE),
           element, charge, travelled: 0, position: origin.clone(), direction: direction.clone(),
         });
       }
@@ -109,8 +113,9 @@ export function createDemo(ctx: GameContext, canvas: HTMLElement, view: Vector3)
         } else {
           charging.seconds += dt;
           const charge = Math.min(1, charging.seconds / CHARGE_SECONDS);
-          at.copy(origin).addScaledVector(direction, -0.6);
-          charging.circle.set(at, direction, 0.8);
+          // The circle hangs ahead of the bow, so the shot passes through it.
+          at.copy(origin).addScaledVector(direction, CIRCLE_AHEAD);
+          charging.circle.set(at, direction, CIRCLE_SCALE);
           charging.circle.setCharge(charge);
           charging.bow.set(origin, direction, 1);
           charging.bow.setCharge(charge);
@@ -147,7 +152,7 @@ export function createDemo(ctx: GameContext, canvas: HTMLElement, view: Vector3)
         if (hit !== null) {
           strike(shot.element, shot.position, 2 + 1.5 * shot.charge, 0.8 + shot.charge, 0.3 + 0.3 * shot.charge);
         } else if (shot.travelled < RANGE) {
-          shot.handle.set(shot.position, shot.direction, 1);
+          shot.handle.set(shot.position, shot.direction, ARROW_SCALE);
           continue;
         }
         shot.handle.release();

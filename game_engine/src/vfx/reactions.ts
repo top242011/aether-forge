@@ -68,7 +68,7 @@ const PAINTERS: Record<ReactionId, Painter> = {
       const inner = i < 7;
       const a = i * 2.39996;
       const r = inner ? 0.75 : 2 + hash(i) * 0.5;
-      const height = (inner ? 2.4 + hash(i + 3) : 0.8 + hash(i + 3)) * grow;
+      const height = (inner ? 3 + hash(i + 3) : 1.2 + hash(i + 3)) * grow;
       const lean = tmp(Math.cos(a) * (inner ? 0.22 : 0.55), 1, Math.sin(a) * (inner ? 0.22 : 0.55));
       d.solid('shard', on(ground, floor, a, r, height * 0.4), height * 0.36, height * 1.25, lean, a, ice.core, ice.primary, ice.edge);
     }
@@ -83,17 +83,17 @@ const PAINTERS: Record<ReactionId, Painter> = {
   ELECTRO_CHAIN(d, fx, t, ground, floor) {
     const c = PALETTE.lightning;
     const fade = fadeOut(fx, 0.3);
-    const centre = copy(floor).add(tmp(0, 1.1, 0));
-    core(d, 'lightning', centre, 1.5, UP, t, fx.seed, fade);
+    const centre = copy(floor).add(tmp(0, 1.8, 0));
+    core(d, 'lightning', centre, 2.1, UP, t, fx.seed, fade);
     for (let i = 0; i < 4; i++) {
       // Arcs leap out one after another.
       if (fx.age < i * 0.08) continue;
       const a = (i / 4) * TAU + fx.seed + 0.4;
       const foot = on(ground, floor, a, 3.6 + hash(fx.seed + i), 0);
-      const target = copy(foot).add(tmp(0, 0.9, 0));
-      bolt(d, centre, target, 0.42, c, t, fx.seed + i * 11, fade);
+      const target = copy(foot).add(tmp(0, 1.2, 0));
+      bolt(d, centre, target, 0.6, c, t, fx.seed + i * 11, fade);
       bolt(d, centre, target, 0.16, c, t + 0.035, fx.seed + i * 29, fade);
-      core(d, 'lightning', target, 0.7, UP, t, i, fade);
+      core(d, 'lightning', target, 1, UP, t, i, fade);
       // Water carries the charge: a splash and a ripple under every target.
       ribbonRing(d, copy(foot).add(tmp(0, 0.2, 0)), UP, 0.4 + ((fx.age * 2 + i * 0.3) % 1), 0.17, PALETTE.water, fade);
       for (let j = 0; j < 5; j++) {
@@ -120,7 +120,8 @@ const PAINTERS: Record<ReactionId, Painter> = {
       const dir = spread(i, fx.seed, -0.1);
       const p = copy(dir).multiplyScalar(4 * out * (0.55 + 0.45 * hash(i))).add(centre);
       p.y = Math.max(p.y, ground(p.x, p.z) + 0.3);
-      mote(d, i % 2 ? 'ice' : 'fire', p, 1.05 * (1 - 0.5 * k), dir, t, i, fade);
+      const frozen = (p.x - centre.x) > 0;
+      mote(d, frozen ? 'ice' : 'fire', p, (frozen ? 1.7 : 1.1) * (1 - 0.5 * k), dir, t, i, fade);
     }
     groundRing(d, ground, floor, 0.5 + 4.2 * out, 0.4 * (1 - k), fire);
     groundRing(d, ground, floor, 0.2 + 3.1 * out, 0.34 * (1 - k), ice);
@@ -141,7 +142,7 @@ const PAINTERS: Record<ReactionId, Painter> = {
     for (let i = 0; i < 11; i++) {
       const a = i * 2.39996;
       const r = i === 0 ? 0 : 0.5 + 1.3 * hash(i);
-      const height = (i === 0 ? 3.2 : 0.9 + 1.4 * hash(i + 5)) * swell;
+      const height = (i === 0 ? 4.2 : 1.4 + 1.8 * hash(i + 5)) * swell;
       const c = i % 3 === 1 ? bolts : earth;
       const lean = tmp(Math.cos(a) * r * 0.4, 1, Math.sin(a) * r * 0.4);
       d.solid('shard', on(ground, floor, a, r, height * 0.42), height * 0.38, height * 1.15, lean, a, c.core, c.primary, c.edge);
@@ -151,7 +152,7 @@ const PAINTERS: Record<ReactionId, Painter> = {
     groundRing(d, ground, floor, 0.6 + 3.6 * easeOut(pulse), 0.45 * (1 - pulse), earth);
     ribbonRing(d, copy(floor).add(tmp(0, 1.5, 0)), UP, 0.3 + 2.6 * easeOut(pulse), 0.24 * (1 - pulse), bolts);
     for (let i = 0; i < 4; i++) {
-      bolt(d, copy(floor).add(tmp(0, 2.9 * swell, 0)), on(ground, floor, i * 1.7 + t, 1.9, 0.4), 0.14 * (1 - pulse), bolts, t, i * 7);
+      bolt(d, copy(floor).add(tmp(0, 3.8 * swell, 0)), on(ground, floor, i * 1.7 + t, 1.9, 0.4), 0.14 * (1 - pulse), bolts, t, i * 7);
     }
   },
 
@@ -184,7 +185,7 @@ const PAINTERS: Record<ReactionId, Painter> = {
       Object.assign(hit, fx);
       hit.element = 'earth';
       hit.position = floor;
-      hit.scale = 4.2;
+      hit.scale = 3.2;
       hit.age = fx.age - 1.5;
       hit.life = fx.life - 1.5;
       burst(d, 'shatter', hit, t, ground);
@@ -200,7 +201,7 @@ const PAINTERS: Record<ReactionId, Painter> = {
       const a = i * 2.39996 + t * (0.12 + 0.1 * hash(i));
       const r = 4 * Math.sqrt((i + 0.5) / 40);
       const size = 1.1 + 1.1 * hash(i + 9);
-      const p = on(ground, floor, a, r, 0.35 + 0.8 * hash(i + 4) + 0.15 * Math.sin(t * 1.4 + i));
+      const p = on(ground, floor, a, r, 0.5 + 1.3 * hash(i + 4) + 0.15 * Math.sin(t * 1.4 + i));
       d.solid('puff', p, size, size * 0.55, UP, 0, water.core, water.core, water.circle, fade * 0.62);
     }
     for (let s = 0; s < 3; s++) {
