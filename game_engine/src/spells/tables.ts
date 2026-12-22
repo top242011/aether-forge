@@ -37,7 +37,7 @@ export const DELIVERY: Record<DeliveryId, Delivery> = {
   RAIN: d('projectile', 'Rain', 9, 22, 0.6, 24, 0.45, 30, [0.9, 0.35], 'rain_drop', 1.2, 5),
   BEAM: d('ray', 'Ray', 28, 18, 1.2, 0, 0.25, 40, [1.2, 0.45], 'beam'),
   SHATTER: d('area', 'Quake', 34, 24, 2, 0, 5, 18, [5, 2.2], 'circle'),
-  NOVA: d('area', 'Nova', 24, 20, 1, 0, 5.5, 0, [3, 0.7], 'circle'),
+  NOVA: d('area', 'Nova', 24, 20, 1, 0, 5.5, 0, [2, 0.35], 'circle'),
   MINE: d('area', 'Snare', 36, 14, 1.5, 0, 3.5, 20, [2.5, 1.2], 'mine'),
   BARRIER: d('barrier', 'Aegis', 12, 10, 1, 0, 2.5, 0, [0, 0], 'barrier'),
 };

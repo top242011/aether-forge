@@ -30,7 +30,7 @@ interface Slot {
 export function createDevVfx(scene: Scene, events?: EventDispatcher<GameEvents>) {
   const along = <T extends BufferGeometry>(g: T) => (g.rotateX(Math.PI / 2), g); // +y shapes point along +z
   const geometries: Record<VfxKind | 'burst', BufferGeometry> = {
-    circle: new RingGeometry(0.85, 1, 6),
+    circle: new RingGeometry(0.93, 1, 48),
     bow: new TorusGeometry(0.45, 0.04, 6, 16, Math.PI).rotateZ(-Math.PI / 2),
     barrier: new CircleGeometry(1.1, 6),
     arrow: along(new ConeGeometry(0.14, 1.2, 6)),
@@ -53,7 +53,7 @@ export function createDevVfx(scene: Scene, events?: EventDispatcher<GameEvents>)
     const flat = kind === 'barrier' || kind === 'circle';
     const mesh = new InstancedMesh(geometries[kind], new MeshBasicMaterial({
       wireframe: kind === 'burst', transparent: kind === 'barrier', opacity: kind === 'barrier' ? 0.45 : 1,
-      side: flat ? DoubleSide : undefined, depthWrite: kind !== 'barrier',
+      depthWrite: kind !== 'barrier', ...(flat && { side: DoubleSide }),
     }), CAPACITY);
     for (let i = 0; i < CAPACITY; i++) {
       mesh.setMatrixAt(i, hidden);

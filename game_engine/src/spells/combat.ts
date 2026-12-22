@@ -240,7 +240,7 @@ export function createCombat(ctx: GameContext) {
       for (const target of within(e.position, 6)) {
         hit(target, { element: 'gravity', amount: e.damage, breakFactor: 3, inert: true });
       }
-      crater(ground, 6, 3, 'gravity', true);
+      crater(ground, 5.5, 2.4, 'gravity', true);
       impulse(1);
     }
     e.ticks++;
