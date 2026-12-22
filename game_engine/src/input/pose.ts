@@ -48,8 +48,8 @@ function parse(data: unknown): PoseMessage | null {
   return m;
 }
 
-/** Webcam input from the vision server. It only adds to mouse and keyboard. */
-export function createPoseBridge(handlers: PoseHandlers, options: { url?: string } = {}) {
+/** Webcam input from this page or the vision server. It only adds to mouse and keyboard. */
+export function createPoseBridge(handlers: PoseHandlers, options: { url?: string; server?: boolean } = {}) {
   let socket: WebSocket | null = null;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let stale: ReturnType<typeof setTimeout> | undefined;
@@ -59,6 +59,7 @@ export function createPoseBridge(handlers: PoseHandlers, options: { url?: string
   let barrier = false;
   let drawing = false;
   let draw = 0; // last charge seen while drawing
+  let local = false; // the page's own camera is on, so the server is ignored
 
   const setBarrier = (on: boolean) => {
     if (barrier === on) return;
@@ -82,6 +83,9 @@ export function createPoseBridge(handlers: PoseHandlers, options: { url?: string
     const message = parse(data);
     if (!message) return;
     attempt = 0;
+    if (!local) apply(message);
+  };
+  const apply = (message: PoseMessage) => {
     if (!message.tracking) return deactivate();
     clearTimeout(stale);
     stale = setTimeout(deactivate, STALE_MS);
@@ -110,13 +114,19 @@ export function createPoseBridge(handlers: PoseHandlers, options: { url?: string
     }
     socket.onmessage = (event) => receive(event.data);
     socket.onclose = () => {
-      deactivate();
+      if (!local) deactivate();
       reconnect();
     };
   }
-  connect();
+  if (options.server !== false) connect();
 
   return {
+    /** A message from the page's own camera; null when it stops. */
+    feed(message: PoseMessage | null) {
+      local = message !== null;
+      if (message) apply(message);
+      else deactivate();
+    },
     /** True while a tracked player is being received: the CAM ON indicator. */
     get active() {
       return latest !== null;

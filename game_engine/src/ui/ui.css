@@ -57,3 +57,9 @@ html { font-size: clamp(15px, min(0.7vw + 8px, 1.1vh + 8px), 24px); }
 .damage.crit { font-size: 2.4rem; }
 
 @media (prefers-reduced-motion: reduce) { .bar > div { transition: none; } }
+
+.camera { cursor: pointer; }
+.camera:hover { border-color: var(--text); }
+.camera:focus-visible { outline: 3px solid #FFD978; outline-offset: 3px; }
+.camera kbd { margin-right: 0.25rem; padding: 0 0.35rem; border: 1px solid var(--hairline); border-radius: 0.25rem; font: inherit; font-size: 0.75rem; }
+.casting { background: var(--hairline); color: #181E2C; text-shadow: none; }

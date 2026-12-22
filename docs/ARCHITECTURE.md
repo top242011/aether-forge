@@ -64,6 +64,11 @@ interface ChunkDelta {
 
 Mouse and keyboard always work, and webcam input only adds to them.
 
+The page can read the camera itself: `input/camera.ts` sends frames to `camera.worker.ts`, which runs MediaPipe and
+`gestures.ts` (the same rules as `vision_server/aether_vision/gestures.py`) and returns `PoseMessage`s. While it runs, the
+Python server is ignored. The Content-Security-Policy in `vite.config.ts` limits what the page may contact, which also
+blocks the usage statistics MediaPipe would send to Google. The worker is inlined so that it inherits that policy.
+
 | Action | Binding |
 |---|---|
 | Move / jump | `WASD` / `Space` |

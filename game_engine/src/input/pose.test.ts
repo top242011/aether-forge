@@ -196,3 +196,17 @@ test('turns camera-space aim into world space by heading only', () => {
   expect(aimToWorld([1, 0, 0], Math.PI / 2, out).distanceTo(new Vector3(0, 0, -1))).toBeLessThan(1e-9);
   expect(aimToWorld([0, 1, 0], 1, out).y).toBeCloseTo(1);
 });
+
+test("the page's own camera replaces the server until it stops", () => {
+  const { handlers, bridge } = start();
+  const beam = message({ spell_pose: 'ZOLTRAAK_BEAM', cast_trigger: true });
+  bridge.feed(beam);
+  send({ spell_pose: 'ZOLTRAAK_BEAM', cast_trigger: true });
+  expect(handlers.onCast).toHaveBeenCalledTimes(1);
+  bridge.feed(message({ spell_pose: 'BARRIER_SHIELD' }));
+  bridge.feed(null);
+  expect(handlers.onBarrier).toHaveBeenLastCalledWith(false);
+  expect(bridge.active).toBe(false);
+  send();
+  expect(bridge.active).toBe(true);
+});
