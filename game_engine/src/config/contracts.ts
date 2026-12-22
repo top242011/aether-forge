@@ -108,6 +108,7 @@ export interface GameContext {
   events: EventDispatcher<GameEvents>;
   world: WorldQuery;
   input: Readonly<InputState>;
+  vfx: VfxApi;
 }
 
 // Every module exposes a factory `(ctx: GameContext) => GameSystem`; main.ts composes them.
