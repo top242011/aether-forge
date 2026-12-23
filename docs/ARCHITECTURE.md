@@ -69,7 +69,8 @@ The page can read the camera itself: `input/camera.ts` draws every camera frame 
 (`?body=gpu` moves the body model to the GPU, for comparison). `hands.ts` gives each body the newest hands, and
 `gestures.ts` (the same rules as `vision_server/aether_vision/gestures.py`) turns them into `PoseMessage`s. The workers
 stay loaded when the camera closes. `fingers.ts` tells which fingers are straight and whether thumb and index pinch; the
-camera view shows it (green straight, orange bent, blue ring for a pinch), and no spell uses it yet. While the camera runs, the Python server is ignored. The Content-Security-Policy in `vite.config.ts` limits what the page may contact, which also
+camera view shows it (green straight, orange bent, blue ring for a pinch). `weave.ts` turns hand shapes into the element and
+modifiers of the next gesture cast; see [MAGIC.md](MAGIC.md). While the camera runs, the Python server is ignored. The Content-Security-Policy in `vite.config.ts` limits what the page may contact, which also
 blocks the usage statistics MediaPipe would send to Google. The worker is inlined so that it inherits that policy.
 
 | Action | Binding |
@@ -80,3 +81,4 @@ blocks the usage statistics MediaPipe would send to Google. The worker is inline
 | Barrier | Right mouse |
 | Element | `1`–`7` |
 | Spell Forge | `Tab`, `Esc` also closes it |
+| Camera / hand signs guide | `C` / `H` |

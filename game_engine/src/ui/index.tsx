@@ -1,7 +1,9 @@
 import { createRef } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { StoreApi } from 'zustand';
 import type { GameContext, GameEvents, GameSystem, SpellInfo, SpellSpec } from '../config/contracts';
 import type { Camera } from '../input/camera';
+import type { WeaveState } from '../input/weaveTypes';
 import { createHudStore } from '../store/store';
 import { CameraBox } from './CameraBox';
 import { createDamageNumbers, DamageNumbers } from './DamageNumbers';
@@ -20,6 +22,7 @@ export interface UiHooks {
   testFire(): void;
   camActive(): boolean;
   webcam: Camera;
+  woven: StoreApi<WeaveState>;
 }
 
 export function createUi(ctx: GameContext, hooks: UiHooks): GameSystem {
@@ -80,7 +83,7 @@ export function createUi(ctx: GameContext, hooks: UiHooks): GameSystem {
     <>
       <DamageNumbers numbers={numbers} />
       <HudOverlay store={store} minimap={minimap} />
-      <CameraBox camera={hooks.webcam} />
+      <CameraBox camera={hooks.webcam} weave={hooks.woven} />
       <SpellForgeModal store={store} actions={actions} />
     </>,
   );

@@ -6,7 +6,7 @@ import type { Delegate, Request, Task } from './camera.worker';
 // Inline, so that it inherits the page's Content-Security-Policy; see vite.config.ts.
 import CameraWorker from './camera.worker?worker&inline';
 import { FINGERS, JOINTS, PALM, readFingers } from './fingers';
-import { createGestures, type Body, type Hands } from './gestures';
+import { createGestures, type Body, type Frame, type Hands } from './gestures';
 import { createHandFeed } from './hands';
 
 export interface CameraState {
@@ -62,10 +62,10 @@ function createDetector<T>(task: Task, delegate: Delegate) {
 }
 
 /**
- * Reads gestures from the camera in this page. Frames stay in the page. `feed` gets null when the camera stops.
+ * Reads gestures from the camera in this page. Frames stay in the page. `feed` gets every frame read, and null when the camera stops.
  * The body model runs on the CPU: on the GPU it takes long to compile and competes with the game's drawing.
  */
-export function createCamera(feed: (message: PoseMessage | null) => void, bodyOn: Delegate = 'CPU') {
+export function createCamera(feed: (message: PoseMessage | null, frame?: Frame) => void, bodyOn: Delegate = 'CPU') {
   const store = createStore<CameraState>(() => OFF);
   let canvas: HTMLCanvasElement | null = null;
   let session: { stop(error?: string | null): void } | null = null;
@@ -176,12 +176,13 @@ export function createCamera(feed: (message: PoseMessage | null) => void, bodyOn
       const { pose, image } = await body.detect(video, t);
       if (session !== self) return;
       const joined = handFeed.take(pose);
-      const message = gestures({ t, pose, image, ...joined });
+      const frame: Frame = { t, pose, image, ...joined };
+      const message = gestures(frame);
       const { tracking, spell_pose } = message;
       bones = tracking ? image : null;
       shownHands = joined.hands;
       charge = message.charge;
-      feed(message);
+      feed(message, frame);
       const shown = store.getState();
       // Still loading until the first result: it can take seconds, because it prepares the model.
       if (shown.status !== 'on' || shown.tracking !== tracking || shown.pose !== spell_pose) {

@@ -1,7 +1,7 @@
 // Casting and fixed-step simulation of every delivery and modifier.
 import { Vector3 } from 'three';
 import type {
-  CombatTarget, DeliveryId, GameContext, GameSystem, PartHit, SpellInfo, SpellSpec, Vec3, VfxHandle,
+  CombatTarget, DeliveryId, GameContext, GameSystem, ModifierId, PartHit, SpellInfo, SpellSpec, Vec3, VfxHandle,
 } from '../config/contracts';
 import { createSweep } from './collide';
 import { createCombat, type Hit } from './combat';
@@ -78,8 +78,9 @@ export interface SpellSystem extends GameSystem {
   cast(charge: number): boolean;
   testFire(): void;
   /** A webcam pose chooses the delivery; `direction` is a unit vector in world space. */
-  castPose(delivery: DeliveryId, direction: Vec3, charge: number): boolean;
-  setPoseBarrier(on: boolean): void;
+  /** `knots` are the modifiers woven by hand; without any, the forged ones apply. */
+  castPose(delivery: DeliveryId, direction: Vec3, charge: number, knots?: readonly ModifierId[]): boolean;
+  setPoseBarrier(on: boolean, knots?: readonly ModifierId[]): void;
   describe(spec: SpellSpec): SpellInfo;
   /** Moves projectile visuals between the last two fixed steps. */
   render(alpha: number): void;
@@ -111,8 +112,11 @@ export function createSpells(ctx: GameContext, options: SpellOptions = {}): Spel
     player.position.x - Math.sin(input.yaw) * 0.6, player.position.y + 1.3,
     player.position.z - Math.cos(input.yaw) * 0.6);
 
-  const spec = (delivery = ctx.forge.delivery): SpellSpec =>
-    ({ element: input.element, delivery, modifiers: [...ctx.forge.modifiers] });
+  const spec = (delivery = ctx.forge.delivery, knots: readonly ModifierId[] = []): SpellSpec => ({
+    element: input.element,
+    delivery,
+    modifiers: knots.length ? [knots[0], knots[1] ?? null, knots[2] ?? null] : [...ctx.forge.modifiers],
+  });
 
   const shotFor = (s: SpellSpec, charge: number): Shot => {
     const stats = build(s);
@@ -494,6 +498,7 @@ export function createSpells(ctx: GameContext, options: SpellOptions = {}): Spel
     latched: false,
     timed: 0,
     pose: false,
+    knots: [] as readonly ModifierId[],
     last: 0,
     reflects: 0,
     retaliate: 0,
@@ -583,7 +588,7 @@ export function createSpells(ctx: GameContext, options: SpellOptions = {}): Spel
       player.mana = Math.min(player.maxMana, player.mana + MANA_REGEN * dt);
       // Without the mana the button has to be pressed again, so a held button does not retry every step.
       if (want && !barrier.latched && barrier.cooldown <= 0 && barrier.integrity >= BARRIER_MINIMUM) {
-        barrier.latched = !raise(shotFor(spec('BARRIER'), 1), false);
+        barrier.latched = !raise(shotFor(spec('BARRIER', barrier.pose ? barrier.knots : []), 1), false);
       }
       return;
     }
@@ -724,13 +729,14 @@ export function createSpells(ctx: GameContext, options: SpellOptions = {}): Spel
   return {
     cast: (charge) => forged(Math.min(1, Math.max(0, charge)), false),
     testFire: () => void forged(1, true),
-    castPose(delivery, direction, charge) {
+    castPose(delivery, direction, charge, knots) {
       const origin = hand(new Vector3());
       const aim = along(origin, new Vector3().copy(direction).normalize());
-      return fire(spec(delivery), Math.min(1, Math.max(0, charge)), origin, aim, false);
+      return fire(spec(delivery, knots), Math.min(1, Math.max(0, charge)), origin, aim, false);
     },
-    setPoseBarrier(on) {
+    setPoseBarrier(on, knots = []) {
       barrier.pose = on;
+      barrier.knots = knots;
     },
     describe: (s) => describeSpell(s, player.damageMultiplier),
 

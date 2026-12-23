@@ -1,10 +1,13 @@
 import RAPIER from '@dimforge/rapier3d-compat';
+import { createStore } from 'zustand/vanilla';
 import { EventDispatcher, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
-import type { GameContext, GameEvents } from './config/contracts';
+import type { DeliveryId, GameContext, GameEvents } from './config/contracts';
 import { createEntities } from './entities';
 import { createCamera } from './input/camera';
 import { createInput } from './input/input';
 import { aimToWorld, createPoseBridge } from './input/pose';
+import { createWeave } from './input/weave';
+import { NO_WEAVE, type WeaveState } from './input/weaveTypes';
 import { createSpells } from './spells/spells';
 import './style.css';
 import { createUi, paused } from './ui';
@@ -93,27 +96,49 @@ const spells = createSpells(ctx, {
   charge: () => input.charge() ?? poseCharge, dummies: query.get('dummies') === '1',
 });
 
+// The element and modifiers woven by hand; see docs/MAGIC.md.
+const weave = createWeave(() => ctx.player.modifiers);
+const woven = createStore<WeaveState>(() => NO_WEAVE);
+let seenAt = 0; // time of the newest camera frame
+const unweave = (delivery: DeliveryId) => {
+  const { element, modifiers } = weave.release(delivery, seenAt);
+  if (element) input.state.element = element;
+  return modifiers;
+};
+
 const aim = new Vector3();
 const pose = createPoseBridge({
   onCast(delivery, aimDir, charge) {
     if (input.state.forgeOpen) return;
     // Only the bow has a draw distance; the other gestures cast at full power.
-    spells.castPose(delivery, aimToWorld(aimDir, input.state.yaw, aim), delivery === 'ARROW' ? charge : 1);
+    spells.castPose(delivery, aimToWorld(aimDir, input.state.yaw, aim), delivery === 'ARROW' ? charge : 1, unweave(delivery));
   },
-  onBarrier: (on) => spells.setPoseBarrier(on && !input.state.forgeOpen),
+  onBarrier(on) {
+    const up = on && !input.state.forgeOpen;
+    spells.setPoseBarrier(up, up ? unweave('BARRIER') : []);
+  },
   onCharge(charge) {
     poseCharge = input.state.forgeOpen ? null : charge;
   },
   // The vision server only accepts the game when it runs on the same computer.
 }, { server: ['localhost', '127.0.0.1'].includes(location.hostname) });
 // ?body=gpu runs the body model on the GPU instead, to compare the two on a real computer.
-const webcam = createCamera(pose.feed, query.get('body') === 'gpu' ? 'GPU' : 'CPU');
+const webcam = createCamera((message, frame) => {
+  if (frame && !input.state.forgeOpen) {
+    seenAt = frame.t;
+    woven.setState(weave.step(frame), true);
+  } else {
+    weave.reset();
+    woven.setState(NO_WEAVE, true);
+  }
+  pose.feed(message);
+}, query.get('body') === 'gpu' ? 'GPU' : 'CPU');
 events.addEventListener('player:died', () => player.moveTo(home.x, home.z));
 
 const crosshair = document.createElement('div');
 crosshair.id = 'crosshair';
 document.querySelector('#ui')!.append(crosshair);
-const ui = createUi(ctx, { describe: spells.describe, testFire: spells.testFire, camActive: () => pose.active, webcam });
+const ui = createUi(ctx, { describe: spells.describe, testFire: spells.testFire, camActive: () => pose.active, webcam, woven });
 
 post.warmUp();
 let last = performance.now();

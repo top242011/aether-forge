@@ -250,3 +250,14 @@ test('a volley of SPLIT_3 cubed stays at 27 projectiles', () => {
     expect(spells.counts.projectiles).toBeLessThanOrEqual(27);
   }
 });
+
+test('knots woven by hand replace the forged modifiers, and none keeps them', () => {
+  const { ctx, spells, forge } = setup();
+  forge('ARROW', 'GIGANTIFY');
+  const cast: unknown[] = [];
+  ctx.events.addEventListener('spell:cast', ({ spell }) => cast.push(spell.modifiers));
+  const ahead = { x: 0, y: 0, z: -1 };
+  spells.castPose('ORB', ahead, 1, ['SPLIT_3', 'HOMING_ARC']);
+  spells.castPose('ORB', ahead, 1, []);
+  expect(cast).toEqual([['SPLIT_3', 'HOMING_ARC', null], ['GIGANTIFY', null, null]]);
+});

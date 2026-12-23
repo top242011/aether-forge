@@ -22,8 +22,8 @@ Reactions follow from the same story: two threads left on one target tangle, and
 | Stone | Fist | Closed, kept | Earth | Delay (`DELAY_NOVA`) |
 | Needle | Index finger | A point | Fire, a candle flame | Pierce (`PIERCE_ARMOR`) |
 | Fork | Index and middle | Two ways | Lightning | Bounce (`BOUNCE_2`) |
-| Wave | Index, middle and ring | Three crests | Water | Split (`SPLIT_3`) |
-| Leaf | Open hand | Wide | Wind | Gigantify (`GIGANTIFY`) |
+| Wave | Three fingers | Three crests | Water | Split (`SPLIT_3`) |
+| Leaf | Open hand, fingers spread | Wide | Wind | Gigantify (`GIGANTIFY`) |
 | Thread | Thumb and index touch, others straight | Held finely | Ice, a caught snowflake | Homing (`HOMING_ARC`) |
 | Horns | Index and little finger | Two bodies pulling | Gravity | Vortex (`GRAVITY_VORTEX`) |
 | Link | Thumb and little finger | Joined ends | None | Chain (`CHAIN_CATALYST`) |
@@ -64,12 +64,13 @@ Example: left Needle, right Wave, right Thread, push the palm: three homing beam
 A player can later teach the game any strange pose, for example a ninja seal, and bind it to one whole spell sentence.
 It is a shortcut through the Weave, not a new kind of magic, so it costs the same mana.
 
-## To check before building
+## Measured, and still to check
 
-- Fist, one, two and all fingers are read correctly in the photos kept in `fingers.test.ts`. Three fingers, thumb and
-  index, horns, and thumb and little finger have not been tried on photos. Thumb states are the least certain.
-- Fork and Wave differ by one finger, as do Needle and Horns. A misread must be seen before the release, so the HUD
-  shows the woven sentence, and a wrong knot can be dropped by lowering both hands.
+- Roots on photos of people not used for tuning (HaGRID): 255 of 285 right, 22 read as nothing, 8 as another root.
+  Weakest are Link (21 of 30) and Thread (22 of 29). Not yet tried on live video of a player.
+- Leaf needs the fingers spread. Three may be index, middle and ring, or thumb, index and middle.
+- A misread must be seen before the release, so the HUD shows the woven sentence. Lowering both hands for a second drops
+  the knots.
 - Orb against Beam and Lance: all end with an arm ahead, so the starting position must decide.
 - Mine needs the waist in the picture, which a seated player may not have.
 - The new releases are untested movements. Rest and ordinary gestures must cause no cast in two minutes.
