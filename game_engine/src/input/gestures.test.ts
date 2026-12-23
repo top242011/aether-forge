@@ -41,7 +41,7 @@ function frame(person: Person, t: number): Frame {
       points[5 + finger * 4] = knuckle;
       points[8 + finger * 4] = [knuckle[0] * reach, knuckle[1] * reach, knuckle[2] * reach];
     });
-    hands.push({ at: image[shoulder + 4], points });
+    hands.push({ image: points.map(() => image[shoulder + 4]), points });
   }
   return { t, pose, image, hands };
 }

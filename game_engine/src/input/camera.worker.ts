@@ -40,7 +40,7 @@ async function loadHands(files: Files) {
     const aspect = image.width / image.height;
     const found = hand.detectForVideo(image, t);
     return found.landmarks.map((points, i) => ({
-      at: [points[0].x * aspect, points[0].y] as const,
+      image: points.map((p) => [p.x * aspect, p.y] as const),
       points: found.worldLandmarks[i].map((p) => [p.x, p.y, p.z] as const),
     }));
   };

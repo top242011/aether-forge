@@ -5,6 +5,7 @@ import type { PoseMessage, SpellPose } from '../config/contracts';
 import type { Delegate, Request, Task } from './camera.worker';
 // Inline, so that it inherits the page's Content-Security-Policy; see vite.config.ts.
 import CameraWorker from './camera.worker?worker&inline';
+import { FINGERS, JOINTS, PALM, readFingers } from './fingers';
 import { createGestures, type Body, type Hands } from './gestures';
 import { createHandFeed } from './hands';
 
@@ -108,11 +109,36 @@ export function createCamera(feed: (message: PoseMessage | null) => void, bodyOn
       }
       g.stroke();
     }
-    g.strokeStyle = '#78E6A0';
-    for (const { at: [x, y] } of hands) {
-      g.beginPath();
-      g.arc(x * unit, y * unit, 12, 0, Math.PI * 2);
+    for (const { image, points } of hands) {
+      const state = readFingers(points);
+      const line = (ids: readonly number[]) => {
+        g.beginPath();
+        for (const i of ids) g.lineTo(image[i][0] * unit, image[i][1] * unit);
+      };
+      g.lineWidth = 2;
+      g.strokeStyle = '#F8F5EE';
+      line(PALM);
+      g.closePath();
       g.stroke();
+      // Straight fingers are thick and green, bent ones thin and orange.
+      for (const finger of FINGERS) {
+        g.lineWidth = state?.[finger] ? 5 : 2;
+        g.strokeStyle = g.fillStyle = state?.[finger] ? '#78E6A0' : '#FF9A5C';
+        line(JOINTS[finger]);
+        g.stroke();
+        for (const i of JOINTS[finger]) {
+          g.beginPath();
+          g.arc(image[i][0] * unit, image[i][1] * unit, 3, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      if (state?.pinch) {
+        g.lineWidth = 3;
+        g.strokeStyle = '#6EC8FF';
+        g.beginPath();
+        g.arc(((image[4][0] + image[8][0]) / 2) * unit, ((image[4][1] + image[8][1]) / 2) * unit, 12, 0, Math.PI * 2);
+        g.stroke();
+      }
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#78E6A0';

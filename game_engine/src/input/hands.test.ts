@@ -7,7 +7,7 @@ const pose = (y: number): Body['pose'] => Array.from({ length: 33 }, (_, i) =>
   [i === 11 ? 0.19 : i === 12 ? -0.19 : 0, i === 15 || i === 16 ? y : 0, 0, 1] as const);
 const UP = pose(0);
 const DOWN = pose(0.6);
-const hands = (count: number): Hands => Array.from({ length: count }, () => ({ at: [0, 0] as const, points: [] }));
+const hands = (count: number): Hands => Array.from({ length: count }, () => ({ image: [], points: [] }));
 
 test('the first frame is read to prepare the model, then none while the arms hang', () => {
   const feed = createHandFeed();

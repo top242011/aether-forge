@@ -13,8 +13,8 @@ export interface Body {
   pose: readonly (readonly [number, number, number, number])[] | null;
   image: readonly Flat[] | null;
 }
-/** What the hand model found: the wrist in the image and 21 world landmarks. */
-export type Hands = readonly { at: Flat; points: readonly Point[] }[];
+/** What the hand model found: 21 landmarks of each hand, from the wrist to the fingertips, in the image and in metres. */
+export type Hands = readonly { image: readonly Flat[]; points: readonly Point[] }[];
 
 /** One camera frame of MediaPipe landmarks. */
 export interface Frame extends Body {
@@ -114,7 +114,7 @@ function matchHands({ hands, image }: Frame): Sided<HandShape> {
   const limit = Math.max(HAND_MATCH * dist(image[11], image[12]), 0.1);
   const used = new Set<unknown>();
   const pairs = hands
-    .flatMap((hand) => SIDES.map((side) => ({ hand, side, distance: dist(hand.at, image[ARMS[side][2]]) })))
+    .flatMap((hand) => SIDES.map((side) => ({ hand, side, distance: dist(hand.image[0], image[ARMS[side][2]]) })))
     .sort((a, b) => a.distance - b.distance);
   for (const { hand, side, distance } of pairs) {
     if (!(distance <= limit) || used.has(hand) || found[side]) continue;
