@@ -42,6 +42,7 @@ export interface SpellSpec {
 // Wire format: docs/WS_CONTRACT.md
 export const SPELL_POSES = [
   'IDLE', 'BOW_DRAWING', 'BOW_RELEASE', 'ZOLTRAAK_BEAM', 'EARTH_SHATTER', 'BARRIER_SHIELD',
+  'LANCE_THRUST', 'ORB_THROW', 'RAIN_CALL', 'NOVA_BURST', 'MINE_PLANT', // from the page's own camera only
 ] as const;
 export type SpellPose = (typeof SPELL_POSES)[number];
 

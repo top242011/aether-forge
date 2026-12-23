@@ -9,6 +9,7 @@ const MAX_RETRY_MS = 8000;
 // BARRIER_SHIELD is held rather than cast, so it goes through onBarrier.
 const DELIVERY: Partial<Record<SpellPose, DeliveryId>> = {
   BOW_RELEASE: 'ARROW', ZOLTRAAK_BEAM: 'BEAM', EARTH_SHATTER: 'SHATTER',
+  LANCE_THRUST: 'LANCE', ORB_THROW: 'ORB', RAIN_CALL: 'RAIN', NOVA_BURST: 'NOVA', MINE_PLANT: 'MINE',
 };
 
 export interface PoseHandlers {

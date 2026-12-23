@@ -1,6 +1,6 @@
 # Magic: the lore and how to cast by hand
 
-**Status: draft for review. Nothing here is in the game yet**, except the four releases marked "exists".
+**Status: agreed, being built.**
 The spells themselves are in [SPELL_GRAMMAR.md](SPELL_GRAMMAR.md); this adds a way to speak them with two hands.
 
 ## Lore: the Weave
@@ -37,6 +37,8 @@ Reactions follow from the same story: two threads left on one target tangle, and
 - The element stays until another is chosen, as with keys `1`-`7`. Both hands may form roots at the same time.
 - The same knot twice needs the hand to change or leave the loom in between. A fourth knot is ignored.
 - Knots need an owned modifier, as in the Forge. They are used up by the cast, and fade 6 s after the last one.
+- Opening the hand to push it is not a Leaf. A root with the release's own hand shape does not count when it was formed
+  just before the release: Leaf for Beam and Barrier, Stone for Lance, Orb and Arrow.
 - With no knots, the forged modifiers apply, as today.
 
 Example: left Needle, right Wave, right Thread, push the palm: three homing beams of fire.

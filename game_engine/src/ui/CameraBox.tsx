@@ -4,7 +4,8 @@ import type { Camera } from '../input/camera';
 
 const POSE_NAMES: Record<SpellPose, string> = {
   IDLE: 'Ready', BOW_DRAWING: 'Drawing bow', BOW_RELEASE: 'Arrow', ZOLTRAAK_BEAM: 'Beam',
-  EARTH_SHATTER: 'Shatter', BARRIER_SHIELD: 'Barrier',
+  EARTH_SHATTER: 'Shatter', BARRIER_SHIELD: 'Barrier', LANCE_THRUST: 'Lance',
+  ORB_THROW: 'Orb', RAIN_CALL: 'Rain', NOVA_BURST: 'Nova', MINE_PLANT: 'Mine',
 };
 
 export function CameraBox({ camera }: { camera: Camera }) {

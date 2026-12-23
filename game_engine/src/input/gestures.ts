@@ -96,7 +96,6 @@ interface HandShape { openness: number; forward: number }
 type Sided<T> = Partial<Record<Side, T>>;
 
 function handShape(points: readonly Point[], side: Side): HandShape | null {
-  if (points.length !== 21 || !points.every(sane)) return null;
   const reach = (ids: number[]) => ids.reduce((sum, i) => sum + dist(points[0], points[i]), 0);
   const knuckles = reach([5, 9, 13, 17]);
   const a = sub(points[5], points[0]);
@@ -108,8 +107,8 @@ function handShape(points: readonly Point[], side: Side): HandShape | null {
 }
 
 /** Gives each detected hand to the nearest wrist of the body in the image. Ignores MediaPipe's handedness. */
-function matchHands({ hands, image }: Frame): Sided<HandShape> {
-  const found: Sided<HandShape> = {};
+export function assignHands({ hands, image }: Pick<Frame, 'hands' | 'image'>): Sided<Hands[number]> {
+  const found: Sided<Hands[number]> = {};
   if (!image) return found;
   const limit = Math.max(HAND_MATCH * dist(image[11], image[12]), 0.1);
   const used = new Set<unknown>();
@@ -118,12 +117,19 @@ function matchHands({ hands, image }: Frame): Sided<HandShape> {
     .sort((a, b) => a.distance - b.distance);
   for (const { hand, side, distance } of pairs) {
     if (!(distance <= limit) || used.has(hand) || found[side]) continue;
-    const shape = handShape(hand.points, side);
-    if (!shape) continue;
-    found[side] = shape;
+    if (hand.points.length !== 21 || !hand.points.every(sane)) continue;
+    found[side] = hand;
     used.add(hand);
   }
   return found;
+}
+
+function matchHands(frame: Frame): Sided<HandShape> {
+  const { left, right } = assignHands(frame);
+  return {
+    left: (left && handShape(left.points, 'left')) ?? undefined,
+    right: (right && handShape(right.points, 'right')) ?? undefined,
+  };
 }
 
 const GESTURES = ['BOW_DRAWING', 'BOW_RELEASE', 'ZOLTRAAK_BEAM', 'BARRIER_SHIELD', 'EARTH_SHATTER'] as const;
@@ -295,7 +301,7 @@ export function createGestures() {
     }
     if (s.pose !== 'IDLE') {
       // A release is a moment, not something to hold: it just times out.
-      if (s.pose !== 'BOW_RELEASE' && matched[s.pose]) {
+      if (s.pose !== 'BOW_RELEASE' && matched[s.pose as Gesture]) {
         s.lost = 0;
         s.heldAt = t;
       } else {

@@ -32,7 +32,7 @@ One JSON text message per processed camera frame, about 30 per second. All field
 | `seq` | Increases by 1 per message, restarts at 0 on each connection |
 | `t_ms` | Milliseconds since server start, monotonic |
 | `tracking` | `false` when shoulders are not reliably visible. Then `spell_pose` is `IDLE`, `charge` is 0, hands are `null` |
-| `spell_pose` | `IDLE`, `BOW_DRAWING`, `BOW_RELEASE`, `ZOLTRAAK_BEAM`, `EARTH_SHATTER`, `BARRIER_SHIELD` |
+| `spell_pose` | `IDLE`, `BOW_DRAWING`, `BOW_RELEASE`, `ZOLTRAAK_BEAM`, `EARTH_SHATTER`, `BARRIER_SHIELD`. The page's own camera also knows `LANCE_THRUST`, `ORB_THROW`, `RAIN_CALL`, `NOVA_BURST` and `MINE_PLANT`; the server does not send them |
 | `charge` | 0 to 1 |
 | `aim_dir` | Unit vector in camera space |
 | `hand_pos` | Wrist relative to the shoulder midpoint, in shoulder widths. `null` when that hand is not visible |
