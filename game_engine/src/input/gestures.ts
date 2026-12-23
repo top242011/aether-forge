@@ -1,5 +1,7 @@
-// Landmarks in, contract messages out: the browser copy of vision_server/aether_vision/gestures.py and config.py.
-// Keep the two in step. The server counts frames at 30 a second; this counts time, because a page may see far fewer.
+// Landmarks in, contract messages out. Began as a copy of vision_server/aether_vision/gestures.py and config.py, and the
+// bow, barrier, slam and beam still use its numbers. Only this file knows the loom and the lance, orb, rain, nova and
+// mine (docs/MAGIC.md), and it lets a beam or a barrier tell a hand in the loom from one that is in use.
+// The server counts frames at 30 a second; this counts time, because a page may see far fewer.
 // Lengths are in shoulder widths from the shoulder midpoint, in the axes of docs/WS_CONTRACT.md.
 import type { PoseMessage, SpellPose } from '../config/contracts';
 
@@ -26,6 +28,8 @@ export interface Frame extends Body {
 
 const HOLD_MS = 99; // a pose must match this long to start, in at least two frames
 export const LOSS_MS = 198; // and be missing this long to end, in at least two frames
+const STILL_MS = 250; // for a pose that ordinary movements pass through
+const QUICK_MS = 60; // the end of a fast movement: the movement before it is evidence too
 const COOLDOWN_MS = 300;
 const MIN_VISIBILITY = 0.5;
 const MIN_SHOULDER_M = 0.1;
@@ -51,9 +55,41 @@ const BARRIER_MIN_Y = -0.9;
 const BARRIER_MAX_Y = 0.35;
 const BARRIER_FORWARD = 0.35;
 const BARRIER_MAX_SEP = 2.2;
+const BARRIER_REACH = 1; // of straight arms
+const BARRIER_EVEN = 0.8; // one palm far ahead of the other is a beam
 const SHATTER_RAISE = 0.45;
 const SHATTER_LOW = -0.3;
 const SHATTER_WINDOW_MS = 400;
+// The loom: a hand beside its own shoulder, elbow bent, from the chest (BEAM_OTHER_LOW) up to the nose.
+// 530 photos of people showing a hand sign gave 0.5 to 1.07 aside and 0.56 to 1.1 forward for nine in ten.
+const LOOM_MIN_SIDE = 0.5; // the palms of a barrier are closer together, or the arms straight
+const LOOM_MAX_SIDE = 1.15; // arms held out to the sides are further
+const LOOM_MAX_FORWARD = 1.25;
+const LOOM_ABOVE_NOSE = 0.05;
+const REACH_MIN_Y = -0.35; // direction of the arm: higher than reaching for something on the desk
+const PUNCH_BENT = 0.78; // a straight arm that swings up is not a punch
+const PUNCH_TRAVEL = 0.45; // the loom is already about 0.85 forward
+const PUNCH_WINDOW_MS = 450;
+const FIST_READINGS = 2;
+const FIST_MEMORY_MS = 650; // a fist that points at the camera is often not found
+const ORB_ABOVE_NOSE = 0.1; // above the loom
+const ORB_WINDOW_MS = 520;
+const RAIN_UP = 0.85;
+const RAIN_ABOVE_NOSE = 0.5;
+const ELBOW_UP = 0.3;
+const NOVA_CROSSED = 0.2;
+const NOVA_MIN_Y = -0.8;
+const NOVA_WIDE = 1.2; // of each hand from the middle; hanging hands are at about 0.65
+const NOVA_WINDOW_MS = 450;
+const MINE_TOGETHER = 0.45; // typing hands are little further apart
+const MINE_LEAVE = 0.6; // once together
+const MINE_MIN_Y = -1.25; // the lap is lower
+const MINE_MAX_Y = -0.6;
+const MINE_FORWARD = 0.3;
+// Hands also rest joined on a desk or hold a cup there, so a mine starts with both in the loom, still for a moment.
+const MINE_STILL = 0.35;
+const MINE_STILL_MS = 190;
+const MINE_WINDOW_MS = 900;
 
 const NOSE = 0;
 const SIDES = ['left', 'right'] as const;
@@ -132,10 +168,22 @@ function matchHands(frame: Frame): Sided<HandShape> {
   };
 }
 
-const GESTURES = ['BOW_DRAWING', 'BOW_RELEASE', 'ZOLTRAAK_BEAM', 'BARRIER_SHIELD', 'EARTH_SHATTER'] as const;
+const GESTURES = [
+  'BOW_DRAWING', 'BOW_RELEASE', 'ZOLTRAAK_BEAM', 'BARRIER_SHIELD', 'EARTH_SHATTER',
+  'LANCE_THRUST', 'ORB_THROW', 'RAIN_CALL', 'NOVA_BURST', 'MINE_PLANT',
+] as const;
 type Gesture = (typeof GESTURES)[number];
 /** These depend on the shape of a hand, so a repeated reading is no further evidence for them. */
-const BY_HAND: readonly Gesture[] = ['BOW_RELEASE', 'ZOLTRAAK_BEAM', 'BARRIER_SHIELD'];
+const BY_HAND: readonly Gesture[] = ['BOW_RELEASE', 'ZOLTRAAK_BEAM', 'BARRIER_SHIELD', 'LANCE_THRUST'];
+/** A moment, not something to hold: the pose just times out. */
+const MOMENTS: readonly SpellPose[] = ['BOW_RELEASE', 'LANCE_THRUST', 'ORB_THROW', 'NOVA_BURST'];
+const HOLDS: Partial<Record<Gesture, number>> = {
+  LANCE_THRUST: QUICK_MS, ORB_THROW: QUICK_MS, NOVA_BURST: QUICK_MS, RAIN_CALL: STILL_MS, MINE_PLANT: STILL_MS,
+};
+/** Every start from IDLE, the most specific first. */
+const STARTS = [
+  'ORB_THROW', 'LANCE_THRUST', 'NOVA_BURST', 'BOW_DRAWING', 'BARRIER_SHIELD', 'ZOLTRAAK_BEAM', 'RAIN_CALL', 'MINE_PLANT',
+] as const;
 type Joints = Partial<Record<number, Point>>;
 
 /** Whether a wrist is high enough for a gesture that needs the hand's shape. Hanging arms save that work. */
@@ -168,6 +216,18 @@ export function createGestures() {
     raisedFrames: 0,
     raisedSince: 0,
     raisedAt: -Infinity,
+    // How the right arm came to point ahead, until it relaxes. 'spent' after its cast.
+    reach: null as 'throw' | 'punch' | 'other' | 'beam' | 'spent' | null,
+    reachAim: FORWARD,
+    relaxedSince: null as number | null,
+    path: [] as { t: number; z: number }[], // of the right wrist
+    bentAt: -Infinity,
+    cockedAt: -Infinity,
+    fists: 0, // readings in a row of a closed right hand
+    fistAt: -Infinity,
+    crossedAt: -Infinity,
+    woven: [] as { t: number; at: number[] }[], // both hands in the loom, near where they are now
+    stillAt: -Infinity,
     filters: new Map(BODY.map((i) => [i, oneEuro()])),
   });
   let s = reset();
@@ -194,7 +254,16 @@ export function createGestures() {
     return body;
   }
 
-  function bow(t: number, arms: Sided<Arm>, extended: Sided<boolean>, hands: Sided<HandShape>, nose?: Point) {
+  const inLoom = (side: Side, arm?: Arm, nose?: Point) => {
+    if (!arm || arm.straight > STRAIGHT_ARM) return false;
+    const [x, y, z] = arm.wrist;
+    const aside = side === 'right' ? x : -x;
+    return aside > LOOM_MIN_SIDE && aside < LOOM_MAX_SIDE && z > -LOOM_MAX_FORWARD
+      && y >= BEAM_OTHER_LOW && y < (nose?.[1] ?? 0.7) + LOOM_ABOVE_NOSE;
+  };
+
+  /** `loom`: which hands are in the loom. */
+  function bow(t: number, arms: Sided<Arm>, extended: Sided<boolean>, hands: Sided<HandShape>, open: Sided<boolean>, loom: Sided<boolean>, nose?: Point) {
     let drawing = false;
     let release = false;
     if (!nose) return { drawing, release };
@@ -202,6 +271,8 @@ export function createGestures() {
       const holding = arms[side];
       const draw = arms[OTHER[side]];
       if (!holding || !draw || !extended[side]) continue;
+      // The loom is near the face too. A right arm ahead of it is a lance or a beam, and so is a left palm.
+      if (s.pose !== 'BOW_DRAWING' && loom[OTHER[side]] && (side === 'right' || open[side])) continue;
       const face = dist(draw.wrist, nose) < BOW_FACE_DIST;
       drawing = face && draw.straight < STRAIGHT_ARM;
       let movedBack = 0;
@@ -231,12 +302,13 @@ export function createGestures() {
     return { drawing: drawing && !s.bowSpent, release };
   }
 
-  function beam(arms: Sided<Arm>, extended: Sided<boolean>, open: Sided<boolean>) {
+  function beam(arms: Sided<Arm>, extended: Sided<boolean>, open: Sided<boolean>, loom: Sided<boolean>) {
     for (const side of SIDES) {
       const arm = arms[side];
       const other = arms[OTHER[side]];
       if (!arm || !extended[side] || s.beamLocked || !open[side]) continue;
-      if (-arm.direction[2] > BEAM_FORWARD && (!other || other.wrist[1] < BEAM_OTHER_LOW)) {
+      if (side === 'right' && (s.reach === 'throw' || s.reach === 'spent')) continue;
+      if (-arm.direction[2] > BEAM_FORWARD && (!other || other.wrist[1] < BEAM_OTHER_LOW || loom[OTHER[side]])) {
         if (s.pose === 'IDLE' || s.pose === 'ZOLTRAAK_BEAM') s.aim = arm.direction;
         return true;
       }
@@ -246,6 +318,11 @@ export function createGestures() {
 
   function barrier({ left, right }: Sided<Arm>, open: Sided<boolean>) {
     if (!left || !right || !open.left || !open.right) return false;
+    // An open hand beside its shoulder is a root, or on its way there or back.
+    const aside = ({ straight, wrist: [x, , z] }: Arm) =>
+      Math.abs(x) > LOOM_MIN_SIDE && (straight < STRAIGHT_ARM || z > -BARRIER_REACH);
+    const uneven = Math.abs(left.wrist[2] - right.wrist[2]) > BARRIER_EVEN;
+    if (s.pose !== 'BARRIER_SHIELD' && (aside(left) || aside(right) || uneven)) return false;
     const inFront = ({ wrist: [, y, z] }: Arm) => y > BARRIER_MIN_Y && y < BARRIER_MAX_Y && z < -BARRIER_FORWARD;
     const apart = right.wrist[0] - left.wrist[0]; // negative when crossed
     return inFront(left) && inFront(right) && apart > 0 && apart < BARRIER_MAX_SEP;
@@ -267,10 +344,65 @@ export function createGestures() {
     return Math.max(...heights) < SHATTER_LOW && (slamming || t - s.raisedAt <= SHATTER_WINDOW_MS);
   }
 
-  function match(t: number, body: Joints, hands: Sided<HandShape>): Record<Gesture, boolean> {
+  /** The right arm pointing ahead: what it is depends on where it came from. */
+  function reach(t: number, { left, right }: Sided<Arm>, extended: boolean, leftInLoom: boolean, nose?: Point) {
+    if (!extended) s.relaxedSince ??= t;
+    if (s.relaxedSince !== null && t - s.relaxedSince >= HOLD_MS) s.reach = null;
+    if (extended) s.relaxedSince = null;
+    if (!right || !nose) return { lance: false, orb: false };
+    const { wrist: [, y, z], direction, straight } = right;
+    if (straight < PUNCH_BENT) s.bentAt = t;
+    if (straight < STRAIGHT_ARM && y > nose[1] + ORB_ABOVE_NOSE) s.cockedAt = t;
+    s.path.push({ t, z });
+    s.path = s.path.filter((p) => t - p.t <= PUNCH_WINDOW_MS);
+    if (!extended || -direction[2] <= BEAM_FORWARD || direction[1] <= REACH_MIN_Y) return { lance: false, orb: false };
+    s.reach ??= t - s.cockedAt <= ORB_WINDOW_MS ? 'throw' : 'other';
+    const travel = Math.max(...s.path.map((p) => p.z)) - z;
+    // The arm can count as straight before the punch has gone far enough.
+    if (s.reach === 'other' && t - s.bentAt <= PUNCH_WINDOW_MS && travel > PUNCH_TRAVEL) s.reach = 'punch';
+    s.reachAim = direction;
+    const free = !s.beamLocked && (!left || left.wrist[1] < BEAM_OTHER_LOW || leftInLoom);
+    const fist = s.fists >= FIST_READINGS && t - s.fistAt <= FIST_MEMORY_MS;
+    return { lance: free && fist && s.reach === 'punch', orb: free && s.reach === 'throw' };
+  }
+
+  function rain({ right }: Sided<Arm>, body: Joints, nose?: Point) {
+    if (!right || !nose || right.straight <= STRAIGHT_ARM || right.direction[1] <= RAIN_UP) return false;
+    // The hand of a raised left arm can be above the picture, so its elbow counts too.
+    const leftUp = (body[15]?.[1] ?? -Infinity) > nose[1] + LOOM_ABOVE_NOSE || (body[13]?.[1] ?? -Infinity) > ELBOW_UP;
+    return right.wrist[1] > nose[1] + RAIN_ABOVE_NOSE && !leftUp;
+  }
+
+  function nova(t: number, { left, right }: Sided<Arm>) {
+    if (!left || !right) return false;
+    const [a, b] = [left.wrist, right.wrist];
+    if (Math.min(a[1], b[1]) < NOVA_MIN_Y) return false;
+    if (a[0] - b[0] > NOVA_CROSSED) s.crossedAt = t;
+    const flung = s.counts.NOVA_BURST > 0 || t - s.crossedAt <= NOVA_WINDOW_MS;
+    return flung && Math.min(-a[0], b[0]) > NOVA_WIDE;
+  }
+
+  function mine(t: number, { left, right }: Sided<Arm>, loom: Sided<boolean>) {
+    if (!left || !right) return false;
+    const [a, b] = [left.wrist, right.wrist];
+    if (loom.left && loom.right) {
+      const now = { t, at: [a[0], a[1], b[0], b[1]] }; // without the depth, which is the least certain
+      const moved = s.woven.findLastIndex((w) => t - w.t > MINE_WINDOW_MS || dist(w.at, now.at) > MINE_STILL);
+      s.woven = [...s.woven.slice(moved + 1), now];
+      if (t - s.woven[0].t >= MINE_STILL_MS) s.stillAt = t;
+    }
+    const together = s.counts.MINE_PLANT > 0 || s.pose === 'MINE_PLANT';
+    if (!together && t - s.stillAt > MINE_WINDOW_MS) return false;
+    return dist(a, b) < (together ? MINE_LEAVE : MINE_TOGETHER) && Math.min(a[1], b[1]) > MINE_MIN_Y && Math.max(a[1], b[1]) < MINE_MAX_Y
+      && Math.max(a[2], b[2]) < -MINE_FORWARD;
+  }
+
+  function match(t: number, body: Joints, hands: Sided<HandShape>, repeated: boolean): Record<Gesture, boolean> {
     const arms: Sided<Arm> = {};
     const extended: Sided<boolean> = {};
     const open: Sided<boolean> = {};
+    const loom: Sided<boolean> = {};
+    const nose = body[NOSE];
     for (const side of SIDES) {
       const [shoulder, elbow, wrist] = ARMS[side].map((i) => body[i]);
       const direction = shoulder && wrist && unit(sub(wrist, shoulder));
@@ -281,15 +413,29 @@ export function createGestures() {
       }
       const hand = hands[side];
       open[side] = hand !== undefined && hand.openness > OPEN_HAND && hand.forward > PALM_FORWARD;
+      loom[side] = inLoom(side, arms[side], nose);
+    }
+    if (hands.right && !repeated) {
+      if (hands.right.openness > OPEN_HAND) s.fists = 0;
+      if (hands.right.openness < CLOSED_HAND) {
+        s.fists = t - s.fistAt <= FIST_MEMORY_MS ? s.fists + 1 : 1;
+        s.fistAt = t;
+      }
     }
     if (!extended.left && !extended.right) s.beamLocked = false;
-    const { drawing, release } = bow(t, arms, extended, hands, body[NOSE]);
+    const { drawing, release } = bow(t, arms, extended, hands, open, loom, nose);
+    const { lance, orb } = reach(t, arms, extended.right ?? false, loom.left ?? false, nose); // before the beam
     return {
       BOW_DRAWING: drawing,
       BOW_RELEASE: release,
-      ZOLTRAAK_BEAM: beam(arms, extended, open),
+      ZOLTRAAK_BEAM: beam(arms, extended, open, loom),
       BARRIER_SHIELD: barrier(arms, open),
-      EARTH_SHATTER: shatter(t, arms, body[NOSE]),
+      EARTH_SHATTER: shatter(t, arms, nose),
+      LANCE_THRUST: lance,
+      ORB_THROW: orb,
+      RAIN_CALL: rain(arms, body, nose),
+      NOVA_BURST: nova(t, arms),
+      MINE_PLANT: mine(t, arms, loom),
     };
   }
 
@@ -300,8 +446,7 @@ export function createGestures() {
       else if (!(repeated && BY_HAND.includes(g)) && s.counts[g]++ === 0) s.since[g] = t;
     }
     if (s.pose !== 'IDLE') {
-      // A release is a moment, not something to hold: it just times out.
-      if (s.pose !== 'BOW_RELEASE' && matched[s.pose as Gesture]) {
+      if (!MOMENTS.includes(s.pose) && matched[s.pose as Gesture]) {
         s.lost = 0;
         s.heldAt = t;
       } else {
@@ -310,11 +455,11 @@ export function createGestures() {
       if (s.lost > 1 && t - s.heldAt >= LOSS_MS) Object.assign(s, { pose: 'IDLE', charge: 0, aim: FORWARD });
     }
     if (t - lastCast < COOLDOWN_MS) return false;
-    const ready = (g: Gesture) => s.counts[g] > 1 && t - s.since[g] >= HOLD_MS;
+    const ready = (g: Gesture) => s.counts[g] > 1 && t - s.since[g] >= (HOLDS[g] ?? HOLD_MS);
     let start: Gesture | undefined;
     if (s.pose === 'BOW_DRAWING' && ready('BOW_RELEASE')) start = 'BOW_RELEASE';
     else if (s.pose !== 'EARTH_SHATTER' && ready('EARTH_SHATTER')) start = 'EARTH_SHATTER';
-    else if (s.pose === 'IDLE') start = (['BOW_DRAWING', 'BARRIER_SHIELD', 'ZOLTRAAK_BEAM'] as const).find(ready);
+    else if (s.pose === 'IDLE') start = STARTS.find(ready);
     if (!start) return false;
     s.pose = start;
     s.lost = 0;
@@ -331,7 +476,17 @@ export function createGestures() {
     } else {
       s.charge = 0;
     }
-    if (start === 'EARTH_SHATTER' || start === 'BARRIER_SHIELD') s.aim = FORWARD;
+    if (start === 'LANCE_THRUST' || start === 'ORB_THROW') {
+      s.aim = s.reachAim;
+      s.reach = 'spent'; // the arm must relax before it casts again, whatever the hand does
+    } else if (start !== 'BOW_RELEASE' && start !== 'ZOLTRAAK_BEAM') {
+      s.aim = FORWARD;
+    }
+    if (start === 'ZOLTRAAK_BEAM' && s.reach) s.reach = 'beam'; // closing the hand now is no lance
+    if (start === 'NOVA_BURST') {
+      s.crossedAt = -Infinity;
+      s.counts.NOVA_BURST = 0; // or arms kept wide would cast again
+    }
     if (start === 'EARTH_SHATTER') {
       s.raisedAt = -Infinity;
       s.counts.EARTH_SHATTER = 0; // or low hands would keep the slam "held"
@@ -352,8 +507,9 @@ export function createGestures() {
       if (!s.tracking || (s.badFrames > 1 && frame.t - s.seenAt >= LOSS_MS)) s = reset();
     }
     if (s.tracking) {
+      const repeated = frame.repeated ?? false;
       // A short dropout keeps the current pose and matches nothing.
-      cast = advance(frame.t, match(frame.t, body ?? {}, body ? matchHands(frame) : {}), frame.repeated ?? false);
+      cast = advance(frame.t, match(frame.t, body ?? {}, body ? matchHands(frame) : {}, repeated), repeated);
     }
     body ??= {};
     return {

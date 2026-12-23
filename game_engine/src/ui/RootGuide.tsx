@@ -9,12 +9,12 @@ const RELEASES: Record<DeliveryId, string> = {
   ARROW: 'Draw a bow, let go',
   BEAM: 'Push right palm ahead',
   SHATTER: 'Both hands up, slam down',
-  BARRIER: 'Hold both palms ahead',
+  BARRIER: 'Palms ahead, close together',
   LANCE: 'Punch right fist ahead',
   ORB: 'Throw overhand',
   RAIN: 'Hold right arm up',
   NOVA: 'Cross arms, fling wide',
-  MINE: 'Hands together, low',
+  MINE: 'Hands up, then join low',
 };
 
 /** The eight roots and nine releases, for learning. The caller places and toggles it. */

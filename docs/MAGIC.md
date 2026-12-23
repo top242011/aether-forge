@@ -1,6 +1,6 @@
 # Magic: the lore and how to cast by hand
 
-**Status: agreed, being built.**
+**Status: built, not yet tried by a player in front of a camera.** Personal seals are not built.
 The spells themselves are in [SPELL_GRAMMAR.md](SPELL_GRAMMAR.md); this adds a way to speak them with two hands.
 
 ## Lore: the Weave
@@ -47,17 +47,17 @@ Example: left Needle, right Wave, right Thread, push the palm: three homing beam
 
 ## Releases
 
-| Delivery | Movement | State |
-|---|---|---|
-| Arrow | Draw a bow, open the drawing hand | Exists |
-| Beam | Push the right palm straight ahead, left hand down or in the loom | Exists; today the left hand must be down |
-| Shatter | Both hands above the head, slam down | Exists |
-| Barrier | Both palms ahead at chest height, held | Exists |
-| Lance | Punch the right fist straight ahead | New |
-| Orb | Throw overhand: right hand bent beside the head, then ahead | New |
-| Rain | Right arm straight up, held | New |
-| Nova | Arms crossed on the chest, then flung wide | New |
-| Mine | Both hands together, low in front | New |
+| Delivery | Movement |
+|---|---|
+| Arrow | Draw a bow, open the drawing hand |
+| Beam | Push the right palm straight ahead, left hand down or in the loom |
+| Shatter | Both hands above the head, slam down |
+| Barrier | Both palms ahead at chest height, less than a shoulder width apart or with straight arms, held |
+| Lance | Punch the right fist straight ahead |
+| Orb | Throw overhand: right hand bent beside the head, then ahead |
+| Rain | Right arm straight up, held |
+| Nova | Arms crossed on the chest, then flung wide |
+| Mine | Both hands in the loom, then joined low in front, held |
 
 ## Personal seals
 
@@ -71,6 +71,9 @@ It is a shortcut through the Weave, not a new kind of magic, so it costs the sam
 - Leaf needs the fingers spread. Three may be index, middle and ring, or thumb, index and middle.
 - A misread must be seen before the release, so the HUD shows the woven sentence. Lowering both hands for a second drops
   the knots.
-- Orb against Beam and Lance: all end with an arm ahead, so the starting position must decide.
-- Mine needs the waist in the picture, which a seated player may not have.
-- The new releases are untested movements. Rest and ordinary gestures must cause no cast in two minutes.
+- Forming roots must cast nothing. Raising and lowering the hands of 536 photographed people, with invented movement
+  between: one hand gave 2 casts, both hands 8. Two open hands are most at risk, because they resemble a barrier.
+- Orb, Beam and Lance all end with an arm ahead, so where the arm came from decides.
+- Mine starts in the loom because hands joined on a desk look the same. It needs the waist in the picture, which a seated
+  player may not have.
+- The releases are tested on simulated arms only, and their thresholds are to be tuned on recordings of players.

@@ -67,7 +67,7 @@ Mouse and keyboard always work, and webcam input only adds to them.
 The page can read the camera itself: `input/camera.ts` draws every camera frame and sends frames to two copies of
 `camera.worker.ts`, one running MediaPipe's body model and one its hand model, each at its own pace and on the CPU
 (`?body=gpu` moves the body model to the GPU, for comparison). `hands.ts` gives each body the newest hands, and
-`gestures.ts` (the same rules as `vision_server/aether_vision/gestures.py`) turns them into `PoseMessage`s. The workers
+`gestures.ts` (it began as `vision_server/aether_vision/gestures.py`, which lacks the five newer releases) turns them into `PoseMessage`s. The workers
 stay loaded when the camera closes. `fingers.ts` tells which fingers are straight and whether thumb and index pinch; the
 camera view shows it (green straight, orange bent, blue ring for a pinch). `weave.ts` turns hand shapes into the element and
 modifiers of the next gesture cast; see [MAGIC.md](MAGIC.md). While the camera runs, the Python server is ignored. The Content-Security-Policy in `vite.config.ts` limits what the page may contact, which also
